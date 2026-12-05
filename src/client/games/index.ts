@@ -252,6 +252,10 @@ import { fireworksGame } from './fireworks/index.ts'
 import { penaltykickGame } from './penaltykick/index.ts'
 import { bunnybreedGame } from './bunnybreed/index.ts'
 import { loomweaveGame } from './loomweave/index.ts'
+import { atcGame } from './atc/index.ts'
+import { trainyardGame } from './trainyard/index.ts'
+import { blacksmithGame } from './blacksmith/index.ts'
+import { kiteGame } from './kite/index.ts'
 import { masyuGame } from './masyu/index.ts'
 import { blackjackGame } from './blackjack/index.ts'
 import { flooditGame } from './floodit/index.ts'
@@ -340,7 +344,7 @@ export function registerBuiltinGames(): void {
     lamplightGame, towerbuildGame, cipherwheelGame,
     gardenpathGame, dolphindiveGame, dominoshuffleGame, cloudseedsGame,
     origamifoldGame, celllifeGame, sonardeductGame, orbitdockGame,
-    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame,
+    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame, atcGame, trainyardGame, blacksmithGame, kiteGame,
   ]) {
     if (getGame(game.id) === undefined) registerGame(game)
   }
