@@ -23,6 +23,7 @@ export const CATEGORIES: readonly Category[] = [
 /** 游戏 id → 分类 id；未登记的游戏回落到休闲（测试会抓到遗漏）。 */
 const CATEGORY_OF: Readonly<Record<string, string>> = {
   // 解谜
+  hexmatch: 'puzzle',
   trainyard: 'puzzle',
   minesweeper: 'puzzle', sudoku: 'puzzle', nonogram: 'puzzle', lightsout: 'puzzle',
   hitori: 'puzzle', nurikabe: 'puzzle', heyawake: 'puzzle', fillomino: 'puzzle',
@@ -41,6 +42,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   connect4: 'board', minigo: 'board', blackjack: 'board', yahtzee: 'board',
   solitaire: 'board', mahjong: 'board', shutbox: 'board',
   // 街机
+  lighthouse: 'arcade',
   atc: 'arcade',
   dino: 'arcade', tetris: 'arcade', snake: 'arcade', pacman: 'arcade',
   breakout: 'arcade', invaders: 'arcade', asteroids: 'arcade', danmaku: 'arcade',
@@ -51,11 +53,13 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   fruitslash: 'arcade', gravflip: 'arcade', copter: 'arcade',
   whack: 'arcade', piano: 'arcade', rhythm: 'arcade', elevator: 'arcade', sorter: 'arcade', ringtoss: 'arcade', dig: 'arcade', claw: 'arcade', plinko: 'arcade', firefighter: 'arcade', screwsort: 'arcade', fireworks: 'arcade', burger: 'arcade', missile: 'arcade',
   // 反应
+  jumprope: 'reflex',
   blacksmith: 'reflex',
   aimtrack: 'reflex', simon: 'reflex', schulte: 'reflex', stroop: 'reflex', morse: 'reflex', lockpick: 'reflex', plates: 'reflex', rps: 'reflex', nback: 'reflex', musicbox: 'reflex', setgame: 'reflex', trailmemory: 'reflex', typefall: 'reflex',
   reaction: 'reflex', typing: 'reflex', juggle: 'reflex', steadyhand: 'reflex',
   qwop: 'reflex',
   // 物理·运动
+  sumo: 'physics',
   kite: 'physics',
   slingshot: 'physics', grapple: 'physics', sailing: 'physics', pinball: 'physics',
   pool: 'physics', bowling: 'physics', minigolf: 'physics', lander: 'physics',
