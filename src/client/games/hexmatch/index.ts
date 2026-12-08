@@ -55,6 +55,7 @@ function createHexMatchGame(host: HTMLElement, options?: MiniGameMountOptions): 
   const renderNow = (): void => {
     renderHexMatch(ctx, state, {
       t: performance.now(),
+      totalScore,
       selected,
       hover,
       banner,
@@ -151,7 +152,7 @@ function createHexMatchGame(host: HTMLElement, options?: MiniGameMountOptions): 
         // 过关：把本关终分并入总分（applySwap 已把 level 分数清零）。
         totalScore += scoreBefore + state.lastGained
         if (state.over === 'none') {
-          setBanner('第 ' + levelBefore + ' 关达成 · 进入第 ' + state.level + ' 关')
+          setBanner('第 ' + levelBefore + ' 关达成 · 总分 ' + totalScore + ' · 进入第 ' + state.level + ' 关')
           particles.burst(VIEW_W / 2, 200, THEME.gold, 24, 200)
         }
       }
@@ -198,6 +199,7 @@ function createHexMatchGame(host: HTMLElement, options?: MiniGameMountOptions): 
       if (f.render || animating) {
         renderHexMatch(ctx, state, {
           t: performance.now(),
+          totalScore,
           selected,
           hover,
           banner,

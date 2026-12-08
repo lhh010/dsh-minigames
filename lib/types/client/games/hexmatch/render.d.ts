@@ -23,6 +23,8 @@ export declare function cellAt(x: number, y: number): Cell | null;
 export interface RenderOptions {
     /** 毫秒时间戳（选中格呼吸动画）。 */
     t: number;
+    /** 跨关累计总分（挂载层维护；与 state.score 相加即玩家视角总分）。 */
+    totalScore: number;
     /** 选中的单元格（null 无）。 */
     selected: Cell | null;
     /** 悬停高亮格（null 无）。 */
