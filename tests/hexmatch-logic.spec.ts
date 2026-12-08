@@ -197,4 +197,29 @@ describe('hexmatch logic', () => {
       expect(s.over).toBe('win')
     }
   })
+  it('通关与过关后分数、连锁归零(回归:通关画面不再残留终关分)', () => {
+    const s = createState(21)
+    let guard = 0
+    let lastLevel = s.level
+    let transitions = 0
+    while (s.over === 'none' && guard < 500) {
+      const best = bestSwap(s)
+      if (best === null) break
+      applySwap(s, best.a, best.b)
+      guard += 1
+      if (s.level !== lastLevel) {
+        // 过关的那一次交换:分数与连锁立即归零。
+        transitions += 1
+        expect(s.score).toBe(0)
+        expect(s.chain).toBe(1)
+        lastLevel = s.level
+      }
+    }
+    expect(transitions).toBe(4)
+    expect(s.over).toBe('win')
+    // 通关终态:HUD 分数行归零,终关得分留在 lastGained 供挂载层并入总分。
+    expect(s.score).toBe(0)
+    expect(s.chain).toBe(1)
+    expect(s.lastGained).toBeGreaterThanOrEqual(0)
+  })
 })

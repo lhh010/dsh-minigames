@@ -319,11 +319,16 @@ export function applySwap(state: HiveMatchState, a: Cell, b: Cell): 'invalid' | 
   if (state.score >= state.target) {
     if (state.level >= LEVELS.length) {
       state.over = 'win'
+      // 通关后 HUD 分数行与过关语义一致归零;终关得分经 lastGained 由挂载层并入总分。
+      state.score = 0
+      state.chain = 1
+      state.chain = 1
     } else {
       const next = LEVELS[state.level]!
       state.level += 1
       state.target = next.target
       state.steps = next.steps
+      state.chain = 1
       state.score = 0
       state.grid = freshGrid(state.rng)
     }

@@ -155,7 +155,11 @@ function createHexMatchGame(host: HTMLElement, options?: MiniGameMountOptions): 
           particles.burst(VIEW_W / 2, 200, THEME.gold, 24, 200)
         }
       }
-      if (overAfter === 'win') particles.burst(VIEW_W / 2, 200, THEME.good, 30, 220)
+      if (overAfter === 'win') {
+        // 通关:终关得分并入总分(引擎已把本关分数清零,横幅与上报都走累计值)。
+        totalScore += scoreBefore + state.lastGained
+        particles.burst(VIEW_W / 2, 200, THEME.good, 30, 220)
+      }
       if (overAfter !== 'none' && overSince === 0) overSince = performance.now()
       reportScore()
     }
