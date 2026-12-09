@@ -23,6 +23,7 @@ export const CATEGORIES: readonly Category[] = [
 /** 游戏 id → 分类 id；未登记的游戏回落到休闲（测试会抓到遗漏）。 */
 const CATEGORY_OF: Readonly<Record<string, string>> = {
   // 解谜
+  change: 'puzzle',
   hexmatch: 'puzzle',
   trainyard: 'puzzle',
   minesweeper: 'puzzle', sudoku: 'puzzle', nonogram: 'puzzle', lightsout: 'puzzle',
@@ -42,6 +43,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   connect4: 'board', minigo: 'board', blackjack: 'board', yahtzee: 'board',
   solitaire: 'board', mahjong: 'board', shutbox: 'board',
   // 街机
+  volcano: 'arcade',
   lighthouse: 'arcade',
   atc: 'arcade',
   dino: 'arcade', tetris: 'arcade', snake: 'arcade', pacman: 'arcade',
@@ -59,6 +61,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   reaction: 'reflex', typing: 'reflex', juggle: 'reflex', steadyhand: 'reflex',
   qwop: 'reflex',
   // 物理·运动
+  climb: 'physics', pottery: 'physics',
   sumo: 'physics',
   kite: 'physics',
   slingshot: 'physics', grapple: 'physics', sailing: 'physics', pinball: 'physics',
