@@ -76,6 +76,10 @@ export const REST_RATE = 6
 /** 登顶坚持阶段的每秒消耗。 */
 export const SUMMIT_DRAIN = 5
 
+/** 每次换抓的动作体力成本(无论目标类型):无脑速点会在数秒内烧干体力坠落,*/
+/** 换手节奏与好把手休息因此成为真实权衡。 */
+export const SWAP_COST = 4
+
 /** 每关参数：墙更高、岩点更稀。 */
 interface LevelCfg {
   height: number
@@ -268,6 +272,8 @@ export function canGrab(state: ClimbState, hand: 0 | 1, targetId: number): boole
 export function grab(state: ClimbState, hand: 0 | 1, targetId: number): boolean {
   if (!canGrab(state, hand, targetId)) return false
   state.hands[hand] = targetId
+  // 换手动作本身耗费体力:防止疯狂点 1/2 无损速攀。
+  state.stamina = Math.max(0, state.stamina - SWAP_COST)
   const target = holdById(currentWall(state), targetId)!
   if (target.summit) {
     state.phase = 'summit'

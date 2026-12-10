@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   HAND_COST, LEVELS, REACH, REST_RATE, STAMINA_MAX, SUMMIT_MS, botMove, createWall,
+  canGrab,
   createState, currentWall, grab, handHold, holdById, holdDist, mulberry32, step,
   type ClimbState, type Hold,
 } from '../src/client/games/climb/engine.ts'
@@ -192,5 +193,33 @@ describe('climb logic', () => {
     }
     expect(state.phase).toBe('win')
     expect(minStamina).toBeGreaterThan(0)
+  })
+  it('疯狂速点会烧干体力坠落(回归:无脑换手不可行)', () => {
+    const s = createState(mulberry32(7))
+    let swaps = 0
+    let frames = 0
+    // 每 0.2s 用交替手抓「可达的最高岩点」——5 次/秒的无脑速点节奏。
+    while (!s.over && frames < 60 * 30) {
+      if (frames % 12 === 0) {
+        const hand = (swaps % 2) as 0 | 1
+        const wall = s.walls.find((w) => w.id === s.wallId) ?? s.walls[0]!
+        let bestId = -1
+        let bestY = -Infinity
+        for (const h of wall.holds) {
+          if (canGrab(s, hand, h.id) && h.y > bestY) {
+            bestY = h.y
+            bestId = h.id
+          }
+        }
+        if (bestId >= 0 && grab(s, hand, bestId)) swaps += 1
+      }
+      step(s, 1 / 60)
+      frames += 1
+    }
+    // 速点在换手动作成本下烧干体力,第一面墙内即坠落,无法通关。
+    expect(s.over).toBe(true)
+    expect(s.phase).toBe('fall')
+    expect(s.level).toBeLessThan(s.walls.length)
+    expect(swaps).toBeGreaterThanOrEqual(10)
   })
 })

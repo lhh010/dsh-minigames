@@ -62,6 +62,9 @@ export declare const HAND_COST: Record<HoldType, number>;
 export declare const REST_RATE = 6;
 /** 登顶坚持阶段的每秒消耗。 */
 export declare const SUMMIT_DRAIN = 5;
+/** 每次换抓的动作体力成本(无论目标类型):无脑速点会在数秒内烧干体力坠落,*/
+/** 换手节奏与好把手休息因此成为真实权衡。 */
+export declare const SWAP_COST = 4;
 /** 每关参数：墙更高、岩点更稀。 */
 interface LevelCfg {
     height: number;
