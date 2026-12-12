@@ -113,14 +113,16 @@ function createPotteryGame(host: HTMLElement, options?: MiniGameMountOptions): M
   const onWheel = (event: WheelEvent): void => {
     if (!running || state.over || state.win) return
     event.preventDefault()
-    pendingBand += event.deltaY > 0 ? 1 : -1
+    // band 0 在底部:向下滚 = 工作带下移(序号减)。
+  pendingBand += event.deltaY > 0 ? -1 : 1
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (!gameHasFocus(host)) return
     if (event.code === 'ArrowUp' || event.code === 'ArrowDown') {
       event.preventDefault()
-      if (running && !state.over && !state.win) pendingBand += event.code === 'ArrowDown' ? 1 : -1
+      // band 0 在底部:↓ = 工作带下移(序号减),↑ = 上移(序号增)。
+      if (running && !state.over && !state.win) pendingBand += event.code === 'ArrowDown' ? -1 : 1
     } else if (event.code === 'KeyK') {
       event.preventDefault()
       if (running && !state.over && !state.win) fire()
