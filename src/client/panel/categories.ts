@@ -61,6 +61,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   reaction: 'reflex', typing: 'reflex', juggle: 'reflex', steadyhand: 'reflex',
   qwop: 'reflex',
   // 物理·运动
+  tightrope: 'physics', shuffleboard: 'physics', balloondrift: 'physics', wrecking: 'physics',
   climb: 'physics', pottery: 'physics',
   sumo: 'physics',
   kite: 'physics',
