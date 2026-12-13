@@ -272,6 +272,10 @@ import { barbershopGame } from './barbershop/index.ts'
 import { paperplaneGame } from './paperplane/index.ts'
 import { carouselGame } from './carousel/index.ts'
 import { weatherfrontGame } from './weatherfront/index.ts'
+import { fossilGame } from './fossil/index.ts'
+import { bungeeGame } from './bungee/index.ts'
+import { dragonboatGame } from './dragonboat/index.ts'
+import { sawmillGame } from './sawmill/index.ts'
 import { masyuGame } from './masyu/index.ts'
 import { blackjackGame } from './blackjack/index.ts'
 import { flooditGame } from './floodit/index.ts'
@@ -360,7 +364,7 @@ export function registerBuiltinGames(): void {
     lamplightGame, towerbuildGame, cipherwheelGame,
     gardenpathGame, dolphindiveGame, dominoshuffleGame, cloudseedsGame,
     origamifoldGame, celllifeGame, sonardeductGame, orbitdockGame,
-    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame, atcGame, trainyardGame, blacksmithGame, kiteGame, lighthouseGame, sumoGame, hexmatchGame, jumpRopeGame, climbGame, changeGame, volcanoGame, potteryGame, tightropeGame, shuffleboardGame, balloondriftGame, wreckingGame, barbershopGame, paperplaneGame, carouselGame, weatherfrontGame,
+    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame, atcGame, trainyardGame, blacksmithGame, kiteGame, lighthouseGame, sumoGame, hexmatchGame, jumpRopeGame, climbGame, changeGame, volcanoGame, potteryGame, tightropeGame, shuffleboardGame, balloondriftGame, wreckingGame, barbershopGame, paperplaneGame, carouselGame, weatherfrontGame, fossilGame, bungeeGame, dragonboatGame, sawmillGame,
   ]) {
     if (getGame(game.id) === undefined) registerGame(game)
   }
