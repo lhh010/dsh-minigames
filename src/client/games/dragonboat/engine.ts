@@ -214,14 +214,14 @@ export interface DragonboatState {
 
 /** 5 场竞速的阶梯难度配置：AI 更快、浮标更密更偏、合拍窗口更窄。 */
 export const LEVELS: readonly LevelConfig[] = [
-  // 参数经可赢性实测校准:含绕标转向的实际巡航速约 85-100 m/s,AI 定在其 80%-90%
+  // 参数经可赢性实测校准:含绕标转向的实际巡航速约 70-90 m/s,AI 定在其 50%-60%
   // (留出绕标连划导致的掉同步余量);合拍窗口下限放宽到就绪时间附近,
   // 让「桨条进绿后稍等一拍」的自然节奏能稳定命中,而非帧级精确。
-  { level: 1, raceLength: 760, aiSpeed: 64, buoyCount: 4, buoyOffset: 10, syncMin: 0.36, syncMax: 0.62 },
-  { level: 2, raceLength: 860, aiSpeed: 70, buoyCount: 5, buoyOffset: 13, syncMin: 0.37, syncMax: 0.58 },
-  { level: 3, raceLength: 960, aiSpeed: 75, buoyCount: 6, buoyOffset: 15, syncMin: 0.38, syncMax: 0.54 },
-  { level: 4, raceLength: 1060, aiSpeed: 81, buoyCount: 7, buoyOffset: 17, syncMin: 0.39, syncMax: 0.50 },
-  { level: 5, raceLength: 1160, aiSpeed: 87, buoyCount: 8, buoyOffset: 19, syncMin: 0.40, syncMax: 0.47 },
+  { level: 1, raceLength: 760, aiSpeed: 36, buoyCount: 4, buoyOffset: 10, syncMin: 0.36, syncMax: 0.62 },
+  { level: 2, raceLength: 860, aiSpeed: 39, buoyCount: 5, buoyOffset: 13, syncMin: 0.37, syncMax: 0.58 },
+  { level: 3, raceLength: 960, aiSpeed: 43, buoyCount: 6, buoyOffset: 15, syncMin: 0.38, syncMax: 0.54 },
+  { level: 4, raceLength: 1060, aiSpeed: 44, buoyCount: 7, buoyOffset: 17, syncMin: 0.39, syncMax: 0.50 },
+  { level: 5, raceLength: 1160, aiSpeed: 45, buoyCount: 8, buoyOffset: 19, syncMin: 0.40, syncMax: 0.47 },
 ]
 
 /**
