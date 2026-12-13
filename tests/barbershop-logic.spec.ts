@@ -67,13 +67,17 @@ describe('barbershop logic', () => {
     }
   })
 
-  it('5 关难度严格递进且每种发型轮廓长度都在合法区间内', () => {
+  it('8 关难度严格递进且每种发型轮廓长度都在合法区间内', () => {
     expect(LEVELS.length).toBe(LEVEL_COUNT)
     for (let i = 1; i < LEVELS.length; i += 1) {
       expect(LEVELS[i]!.tolerance).toBeLessThan(LEVELS[i - 1]!.tolerance)
       expect(LEVELS[i]!.time).toBeLessThan(LEVELS[i - 1]!.time)
     }
-    const allStyles: StyleId[] = ['bob', 'pixie', 'bowl', 'mullet', 'spiky', 'mohawk', 'wavy']
+    // 轮廓合法区间检查覆盖全部 11 款发型(含第 6-8 关的 4 款硬核发型)。
+    const allStyles: StyleId[] = [
+      'bob', 'pixie', 'bowl', 'mullet', 'spiky', 'mohawk', 'wavy',
+      'fauxhawk', 'feather', 'lightning', 'crown',
+    ]
     const rng = mulberry32(7)
     for (const st of allStyles) {
       const outline = styleOutline(st, rng)
@@ -83,6 +87,35 @@ describe('barbershop logic', () => {
         expect(len).toBeLessThan(HAIR_MAX)
       }
     }
+    // 第 6-8 关每关都以硬核发型为主(至少两款),且 4 款硬核发型都会被抽到;
+    // L6/L7 保留一款熟悉发型(wavy)作为过渡。
+    const hardcore: StyleId[] = ['fauxhawk', 'feather', 'lightning', 'crown']
+    for (let lv = 5; lv < LEVEL_COUNT; lv += 1) {
+      const n = LEVELS[lv]!.styles.filter((st) => hardcore.includes(st)).length
+      expect(n).toBeGreaterThanOrEqual(2)
+    }
+    const highPool = new Set(LEVELS.slice(5).flatMap((l) => l.styles))
+    for (const st of hardcore) expect(highPool.has(st)).toBe(true)
+  })
+
+  it('硬核发型比前期发型更难贴合(相邻发束跳变更大)', () => {
+    // 难度代理指标:相邻发束目标长度的平均绝对跳变(越大越需逐束精修)。
+    const roughness = (style: StyleId): number => {
+      let sum = 0
+      let n = 0
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const o = styleOutline(style, mulberry32(seed * 97))
+        for (let i = 1; i < BANDS; i += 1) {
+          sum += Math.abs(o[i]! - o[i - 1]!)
+          n += 1
+        }
+      }
+      return sum / n
+    }
+    // 羽层次是全程最锯齿的发型,王冠头次之;两者都明显难于第 1 关的齐耳短发。
+    expect(roughness('feather')).toBeGreaterThan(roughness('bob') * 8)
+    expect(roughness('crown')).toBeGreaterThan(roughness('bob') * 5)
+    expect(roughness('feather')).toBeGreaterThan(roughness('spiky'))
   })
 
   it('trim 只会剪短发束，绝不会低于头皮（发长恒 >= 0）', () => {

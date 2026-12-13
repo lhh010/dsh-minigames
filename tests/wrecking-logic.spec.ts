@@ -84,16 +84,28 @@ describe('wrecking logic', () => {
     expect(swing(s, 30, 0.8)).toBe(false)
   })
 
-  it('撞击能量阈值：低能量轻擦不碎块，高能量撞击击碎方块并消耗摆锤动能', () => {
+  it('撞击计伤：轻擦至少掉 1 点并震裂弹回，全力直击击碎并消耗摆锤动能', () => {
     const weak = createState(mulberry32(11), 0)
     const bWeak = makeBlock(0, 0, 0, 1)
     weak.blocks = [bWeak]
     weak.total = 2
-    // 极小拉角与零推力，撞击动能低于 ENERGY_PER_HP，不足以击碎 1 耐久方块。
+    // 极小拉角零推力的轻擦:命中即保底 1 伤,1 耐久方块直接碎(回归:
+    // 原先 floor 为 0 伤静默弹回,玩家观感是「打楼不扣血」)。
     swing(weak, MIN_AIM, 0)
     settleSwing(weak)
-    expect(bWeak.hp).toBe(1)
-    expect(bWeak.state).toBe('standing')
+    expect(bWeak.hp).toBe(0)
+    expect(bWeak.state).toBe('gone')
+
+    // 高耐久方块轻擦:掉 1 点但未碎,保持站立。
+    const tough = createState(mulberry32(11), 0)
+    const bTough = makeBlock(0, 0, 0, 3)
+    tough.blocks = [bTough]
+    tough.total = 2
+    swing(tough, MIN_AIM, 0)
+    settleSwing(tough)
+    expect(bTough.hp).toBeLessThan(3)
+    expect(bTough.hp).toBeGreaterThanOrEqual(1)
+    expect(bTough.state).toBe('standing')
 
     const strong = createState(mulberry32(11), 0)
     const bFront = makeBlock(0, 0, 0, 3)
@@ -159,11 +171,11 @@ describe('wrecking logic', () => {
 
   it('拆除比例达到本关目标后自动进入下一关，第 5 关达标即通关', () => {
     const s = createState(mulberry32(14), 0)
-    // 留下最后一块低血方块，砸碎即可超过 70% 目标比例。
+    // 留下最后一块低血方块，砸碎即达到第 1 关 78% 目标比例(10 块已拆 7)。
     const last = makeBlock(0, 0, 0, 1)
     s.blocks = [last]
-    s.total = 4
-    s.destroyed = 2
+    s.total = 10
+    s.destroyed = 7
     expect(demolishedRatio(s)).toBeLessThan(levelDef(0).target)
     swing(s, MAX_AIM, 1)
     settleSwing(s)
@@ -175,8 +187,8 @@ describe('wrecking logic', () => {
     const fin = createState(mulberry32(15), LEVEL_COUNT - 1)
     const finLast = makeBlock(0, 0, 0, 1)
     fin.blocks = [finLast]
-    fin.total = 4
-    fin.destroyed = 2
+    fin.total = 25
+    fin.destroyed = 22
     swing(fin, MAX_AIM, 1)
     settleSwing(fin)
     expect(fin.phase).toBe('win')
@@ -200,14 +212,17 @@ describe('wrecking logic', () => {
     expect(s.reason).toBe('swings')
   })
 
-  it('5 关难度递进：楼层递增、块耐久递增、摆次递减、邻房更近', () => {
+  it('5 关难度递进：楼体不减、块耐久递增、门槛不减、摆次不增、邻房更近', () => {
     expect(LEVELS).toHaveLength(LEVEL_COUNT)
     for (let i = 1; i < LEVELS.length; i += 1) {
       const prev = LEVELS[i - 1]!
       const curr = LEVELS[i]!
-      expect(curr.rows).toBeGreaterThan(prev.rows)
+      // 楼体规模与摆次非严格单调(L2/L3 持平),耐久与邻房距离严格递进。
+      expect(curr.rows).toBeGreaterThanOrEqual(prev.rows)
+      expect(curr.cols * curr.rows).toBeGreaterThanOrEqual(prev.cols * prev.rows)
       expect(curr.hp).toBeGreaterThan(prev.hp)
-      expect(curr.swings).toBeLessThan(prev.swings)
+      expect(curr.target).toBeGreaterThanOrEqual(prev.target)
+      expect(curr.swings).toBeLessThanOrEqual(prev.swings)
       expect(curr.houseGap).toBeLessThan(prev.houseGap)
     }
   })

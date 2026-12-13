@@ -11,7 +11,7 @@ export declare const VIEW_W = 640;
 /** 逻辑画布高 px。 */
 export declare const VIEW_H = 420;
 /** 关卡总数(参数表长度)。 */
-export declare const LEVEL_COUNT = 5;
+export declare const LEVEL_COUNT = 8;
 /** 头皮圆心横坐标。 */
 export declare const HEAD_X = 310;
 /** 头皮圆心纵坐标。 */
@@ -37,7 +37,7 @@ export declare const SKIN_PENALTY = 2;
 /** 过关/未过关横幅停留秒数。 */
 export declare const RESULT_SECONDS = 1.4;
 /** 发型编号。 */
-export type StyleId = 'bob' | 'pixie' | 'bowl' | 'mullet' | 'spiky' | 'mohawk' | 'wavy';
+export type StyleId = 'bob' | 'pixie' | 'bowl' | 'mullet' | 'spiky' | 'mohawk' | 'wavy' | 'fauxhawk' | 'lightning' | 'crown' | 'feather';
 /** 发型的中文名。 */
 export declare const STYLE_NAMES: Record<StyleId, string>;
 /** 单关参数。 */
@@ -49,7 +49,7 @@ export interface LevelSpec {
     /** 本关随机抽取的发型池。 */
     styles: readonly StyleId[];
 }
-/** 5 关参数:容差递减、限时递减、发型轮廓由简入繁。 */
+/** 8 关参数:容差递减、限时递减、发型轮廓由简入繁(6-8 关为硬核发型高难关)。 */
 export declare const LEVELS: readonly LevelSpec[];
 /** 局面阶段:推剪 / 结算横幅 / 失败终局 / 胜利终局。 */
 export type Phase = 'cutting' | 'result' | 'over' | 'won';

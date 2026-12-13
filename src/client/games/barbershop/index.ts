@@ -269,7 +269,7 @@ export const barbershopGame: MiniGameDefinition = {
   id: 'barbershop',
   title: '理发师',
   icon: '💈',
-  description: '拖动电动推子沿虚线修剪顾客发型，避开头皮刮伤，限时通关 5 位顾客。',
+  description: '拖动电动推子沿虚线修剪顾客发型，避开头皮刮伤，限时通关 8 位顾客，后 3 关为硬核高难关。',
   controls: [
     '按住鼠标拖动：沿虚线推剪头发（避开头皮）',
     '空格 / 交卷完成：提前结算 · P 暂停 · R 重开 · H 说明',

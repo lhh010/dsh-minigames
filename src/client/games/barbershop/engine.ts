@@ -12,7 +12,7 @@ export const VIEW_W = 640
 /** 逻辑画布高 px。 */
 export const VIEW_H = 420
 /** 关卡总数(参数表长度)。 */
-export const LEVEL_COUNT = 5
+export const LEVEL_COUNT = 8
 /** 头皮圆心横坐标。 */
 export const HEAD_X = 310
 /** 头皮圆心纵坐标。 */
@@ -39,7 +39,7 @@ export const SKIN_PENALTY = 2
 export const RESULT_SECONDS = 1.4
 
 /** 发型编号。 */
-export type StyleId = 'bob' | 'pixie' | 'bowl' | 'mullet' | 'spiky' | 'mohawk' | 'wavy'
+export type StyleId = 'bob' | 'pixie' | 'bowl' | 'mullet' | 'spiky' | 'mohawk' | 'wavy' | 'fauxhawk' | 'lightning' | 'crown' | 'feather'
 
 /** 发型的中文名。 */
 export const STYLE_NAMES: Record<StyleId, string> = {
@@ -50,6 +50,10 @@ export const STYLE_NAMES: Record<StyleId, string> = {
   spiky: '锯齿刺头',
   mohawk: '莫西干',
   wavy: '波浪卷',
+  fauxhawk: '假莫西干',
+  lightning: '闪电纹',
+  crown: '王冠头',
+  feather: '羽层次',
 }
 
 /** 单关参数。 */
@@ -62,13 +66,17 @@ export interface LevelSpec {
   styles: readonly StyleId[]
 }
 
-/** 5 关参数:容差递减、限时递减、发型轮廓由简入繁。 */
+/** 8 关参数:容差递减、限时递减、发型轮廓由简入繁(6-8 关为硬核发型高难关)。 */
 export const LEVELS: readonly LevelSpec[] = [
-  { tolerance: 26, time: 34, styles: ['bob', 'pixie'] },
-  { tolerance: 22, time: 30, styles: ['bob', 'bowl', 'mullet'] },
-  { tolerance: 19, time: 26, styles: ['bowl', 'mullet', 'wavy'] },
-  { tolerance: 16, time: 23, styles: ['spiky', 'wavy', 'mohawk'] },
-  { tolerance: 14, time: 20, styles: ['spiky', 'mohawk', 'wavy'] },
+  // 前 5 关为原难度曲线(容差略收紧),第 6-8 关为高难关:硬核发型 + 严容差 + 短限时。
+  { tolerance: 24, time: 32, styles: ['bob', 'pixie'] },
+  { tolerance: 20, time: 28, styles: ['bob', 'bowl', 'mullet'] },
+  { tolerance: 17, time: 24, styles: ['bowl', 'mullet', 'wavy'] },
+  { tolerance: 14, time: 21, styles: ['spiky', 'wavy', 'mohawk'] },
+  { tolerance: 12, time: 18, styles: ['spiky', 'mohawk', 'wavy'] },
+  { tolerance: 11, time: 17, styles: ['fauxhawk', 'feather', 'wavy'] },
+  { tolerance: 10, time: 15, styles: ['lightning', 'feather', 'crown'] },
+  { tolerance: 9, time: 13, styles: ['lightning', 'crown'] },
 ]
 
 /** 局面阶段:推剪 / 结算横幅 / 失败终局 / 胜利终局。 */
@@ -235,6 +243,45 @@ export function styleOutline(style: StyleId, rng: () => number): number[] {
       } else {
         len = shaved
       }
+    } else if (style === 'fauxhawk') {
+      // 假莫西干:两侧剃短但留渐变坡,顶部双峰(比莫西干多一道谷)。
+      const lo = 0.2 + p2 * 0.06
+      const hi = 0.8 - p2 * 0.06
+      const crest = 46 + p1 * 12
+      if (u >= lo && u <= hi) {
+        const mid = (u - lo) / (hi - lo)
+        const twin = Math.abs(Math.sin(mid * Math.PI * 2))
+        len = 14 + crest * twin
+      } else {
+        len = 16 + p2 * 4
+      }
+    } else if (style === 'lightning') {
+      // 闪电纹:陡峭方波,高低台交替且台阶边缘垂直(推子必须精确起落)。
+      const step = Math.floor(u * (5 + Math.floor(p1 * 3)))
+      const high = step % 2 === 0
+      const hi = 52 + p1 * 10
+      const lo = 12 + p2 * 4
+      len = high ? hi : lo
+      if (step > 0) {
+        // 紧邻台阶边缘做 1 格过渡,避免纯垂直不可达。
+        const edge = (u * (5 + Math.floor(p1 * 3))) % 1
+        if (edge < 0.08) len = high ? lo + (hi - lo) * (edge / 0.08) : hi - (hi - lo) * (edge / 0.08)
+      }
+    } else if (style === 'crown') {
+      // 王冠头:高基座上等距尖齿,齿尖窄、齿谷深。
+      const teeth = 5 + Math.floor(p1 * 2)
+      const phase = (u * teeth) % 1
+      const spike = Math.pow(Math.max(0, 1 - Math.abs(phase - 0.5) * 3.2), 1.6)
+      const base = 30 + p2 * 6
+      len = base + (26 + p1 * 8) * spike
+    } else if (style === 'feather') {
+      // 羽层次:高频锯齿叠加低频起伏,尖端参差(最考验逐束精度)。
+      const teeth = 8 + Math.floor(p1 * 4)
+      const phase = (u * teeth) % 1
+      const saw = phase < 0.6 ? phase / 0.6 : (1 - phase) / 0.4
+      const swell = 1 + 0.3 * Math.sin(u * Math.PI * 3)
+      const base = 18 + p2 * 5
+      len = base + (28 + p1 * 8) * saw * swell
     } else {
       const base = 30 + p2 * 6
       const amp = 14 + p1 * 6

@@ -56,7 +56,7 @@ export declare const HIT_COOLDOWN = 0.18;
 /** 单次摆动的最长秒数，超时强制回位结算。 */
 export declare const SWING_TIMEOUT = 7;
 /** 每下落一行方块对落点造成的伤害。 */
-export declare const FALL_DMG = 2;
+export declare const FALL_DMG = 1;
 /** 冲击向上传导给紧邻上方方块的伤害比例。 */
 export declare const SHOCK_DECAY = 0.4;
 /** 邻居住房宽。 */

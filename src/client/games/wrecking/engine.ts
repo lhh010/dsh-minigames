@@ -59,7 +59,7 @@ export const HIT_COOLDOWN = 0.18
 /** 单次摆动的最长秒数，超时强制回位结算。 */
 export const SWING_TIMEOUT = 7
 /** 每下落一行方块对落点造成的伤害。 */
-export const FALL_DMG = 2
+export const FALL_DMG = 1
 /** 冲击向上传导给紧邻上方方块的伤害比例。 */
 export const SHOCK_DECAY = 0.4
 
@@ -92,11 +92,13 @@ export interface WreckingLevel {
 
 /** 5 关递进：楼更高、块更硬、摆次更少、受保护邻居住房更近。 */
 export const LEVELS: readonly WreckingLevel[] = [
-  { cols: 3, rows: 3, hp: 1, swings: 8, target: 0.7, houseGap: 58 },
-  { cols: 4, rows: 4, hp: 2, swings: 7, target: 0.7, houseGap: 46 },
-  { cols: 4, rows: 5, hp: 3, swings: 6, target: 0.72, houseGap: 34 },
-  { cols: 5, rows: 6, hp: 4, swings: 5, target: 0.72, houseGap: 22 },
-  { cols: 5, rows: 7, hp: 5, swings: 4, target: 0.74, houseGap: 12 },
+  // 过关比例与楼体规模经盲打实测校准(固定 45 度满力,3 种子):
+  // 保底直击 + 落体连锁下,原先 3x3/0.7 一摆即过,现每关需 2-4 摆。
+  { cols: 4, rows: 4, hp: 1, swings: 7, target: 0.78, houseGap: 58 },
+  { cols: 4, rows: 5, hp: 2, swings: 6, target: 0.82, houseGap: 46 },
+  { cols: 5, rows: 5, hp: 3, swings: 6, target: 0.84, houseGap: 34 },
+  { cols: 5, rows: 6, hp: 4, swings: 5, target: 0.86, houseGap: 22 },
+  { cols: 5, rows: 7, hp: 5, swings: 5, target: 0.88, houseGap: 12 },
 ]
 
 /**
@@ -606,13 +608,12 @@ function blockAbove(state: WreckingState, block: Block): Block | null {
 /** 摆锤撞击方块：动能过阈值即计伤，击碎后扣减能量继续前冲，否则震裂并弹回。 */
 function hitBlock(state: WreckingState, block: Block, speed: number, cx: number, cy: number): void {
   const energy = 0.5 * speed * speed
-  const dmg = Math.floor(energy / ENERGY_PER_HP)
+  // 命中即保底 1 点伤害:原先低力度撞击 floor 为 0,球弹回而楼毫发无伤,
+  // 观感即「不扣血」;全力直击按能量追加。
+  const dmg = 1 + Math.floor(energy / ENERGY_PER_HP)
   const dir = state.ball.omega >= 0 ? 1 : -1
   block.lastHitAt = state.time
-  if (dmg <= 0) {
-    state.ball.omega = -dir * Math.abs(state.ball.omega) * BOUNCE_ON_CRACK
-    return
-  }
+  // dmg 恒 >= 1:低力度撞击也走震裂反馈,不再静默弹回。
   const hpBefore = block.hp
   block.hp = Math.max(0, block.hp - dmg)
   const shocked: Block[] = []
