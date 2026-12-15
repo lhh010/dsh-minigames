@@ -169,6 +169,14 @@ export declare function createState(rng?: () => number): TouhuState;
 export declare function startRound(state: TouhuState, round: number): void;
 /** 用新 rng 复制状态（用于试射与测试）。 */
 export declare function cloneState(state: TouhuState, rng: () => number): TouhuState;
+/**
+ * 以出手点为参照，把鼠标位置换算为仰角：箭指向「出手点 → 鼠标」的方向（符合直觉的瞄准），
+ * 越过 [ANGLE_MIN, ANGLE_MAX] 钳制到边界；鼠标落在出手点左侧或正下方时钳到最小仰角。
+ * @param state - 游戏状态。
+ * @param x - 鼠标逻辑 x。
+ * @param y - 鼠标逻辑 y。
+ */
+export declare function aimAt(state: TouhuState, x: number, y: number): void;
 /** 鼠标 y 转仰角（AIM_TOP..AIM_BOTTOM ↔ 70°..20°，越界钳制）。 */
 export declare function setAim(state: TouhuState, y: number): void;
 /** 直接设置仰角（弧度，钳制到 20°..70°）。 */

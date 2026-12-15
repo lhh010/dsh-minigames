@@ -10,7 +10,7 @@
  */
 import { THEME, accent, drawBackground, drawOverlay, hudPair, roundRectPath } from '../theme.ts'
 import {
-  BANK, COL_W, DAM, LOG_H, POND, RAIN_WARN, SCALE, SCENE_BOTTOM, SCENE_H, SCENE_X, SCENE_Y, SILL,
+  BANK, COLS, COL_W, DAM, LOG_H, POND, RAIN_WARN, SCALE, SCENE_BOTTOM, SCENE_H, SCENE_X, SCENE_Y, SILL,
   SPILL_COL, VIEW_H, VIEW_W, pondLevel, type BeaverState, type Phase,
 } from './engine.ts'
 
@@ -47,7 +47,7 @@ export type RenderPhase = 'playing' | 'paused' | 'win' | 'over'
 /** 帮助面板完整文案（共 8 行：1 行 16px 标题 + 7 行 15px 规则）。 */
 const HELP_LINES: readonly string[] = [
   '河狸筑坝 · 规则与技巧',
-  '1. 目标：让塘区水位涨到金色目标线并保持指定秒数，共 5 关，都要在时限内完成。',
+  '1. 目标：把塘区水蓄到坝顶（金色目标线）并保持指定秒数，共 5 关，都要在时限内完成。',
   '2. 来水从左侧注入：点击坝段放一根木头（坝段两侧一列内都算），上游还会定时漂来木头。',
   '3. 溢洪道：坝段中间的灰色石堰是固定缺口，水从它顶上流走，所以塘水位由最低的坝列决定。',
   '4. 坝列要堆得比堰顶高一根木头；参差的坝列被水漫过时顶木会被冲走并扣 3 秒。',
@@ -284,10 +284,19 @@ function drawBeaver(ctx: CanvasRenderingContext2D, state: BeaverState): void {
   }
 }
 
-/** 漂流木头：沿上游斜坡上方水面从左漂入。 */
+/**
+ * 漂流木头:浮在当前所在列的水面上(无水时贴地面),从画面左侧沿上游河床漂入塘区。
+ * 木头中心 x 对应的列按 SCENE_X / COL_W 反推;木头长 22px 约跨 1.5 列,
+ * 上游河床平缓、相邻列高差很小,取中心列即可。
+ */
 function drawDriftLog(ctx: CanvasRenderingContext2D, state: BeaverState): void {
   if (!state.log.active) return
-  roundRectPath(ctx, state.log.x, yOf(44), 22, 7, 3)
+  const col = Math.max(0, Math.min(COLS - 1, Math.floor((state.log.x + 11 - SCENE_X) / COL_W)))
+  const c = state.cols[col]!
+  const surface = c.ground + Math.max(0, c.water)
+  // 木头底边贴水面(略沉入 4px 表现浮力),无水时贴地面。
+  const y = yOf(surface) - 4
+  roundRectPath(ctx, state.log.x, y, 22, 7, 3)
   ctx.fillStyle = LOG_A
   ctx.fill()
   ctx.strokeStyle = '#5c3a18'

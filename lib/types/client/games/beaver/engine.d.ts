@@ -163,7 +163,9 @@ export declare function mulberry32(seed: number): () => number;
  */
 export declare function crestHeight(level: number): number;
 /**
- * 某关的目标水位线（堰顶上方 2 单位：来水在堰上形成的水头使塘水位稳定高于它）。
+ * 某关的目标水位线：即堰顶高程——塘区水面蓄到坝顶并保持住即过关。
+ * (实测来水在堰上只能形成约 0.9 单位水头,原「堰顶 +2」在正常筑坝下物理上
+ * 永远达不到,水位会卡在堰顶下方约 1 单位处。)
  * @param level - 关卡下标。
  * @returns 目标高程。
  */

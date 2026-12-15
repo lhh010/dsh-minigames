@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DAM, LOG_H, LEVELS, POND, SILL, SPILL_COL, createState, damComplete, mulberry32,
+  DAM, LOG_H, LEVELS, POND, SILL, SPILL_COL, crestHeight, createState, damComplete, mulberry32,
   placeLog, pondLevel, readPhase, step, targetFor, type BeaverState, type Phase,
 } from '../src/client/games/beaver/engine.ts'
 
@@ -236,6 +236,29 @@ describe('beaver logic', () => {
   })
 
   for (const seed of [11, 22, 33]) {
+
+  it('普通筑坝可蓄到坝顶:开局 12 根木头每列 2 根,水位能在时限内达目标线(回归:目标线曾为堰顶+2 而永远达不到)', () => {
+    for (const seed of [7, 42, 2024]) {
+      const s = createState(mulberry32(seed))
+      let placed = 0
+      for (let k = 0; k < 2; k += 1) {
+        for (let i = DAM[0]; i <= DAM[1] && placed < 12; i += 1) {
+          if (i === SPILL_COL) continue
+          if (placeLog(s, i) === 'ok') placed += 1
+        }
+      }
+      expect(placed).toBe(12)
+      expect(targetFor(0)).toBe(crestHeight(0))
+      let reached = -1
+      for (let f = 1; f <= 60 * 110 && s.level === 0 && s.phase === 'playing'; f += 1) {
+        step(s, FRAME)
+        if (reached < 0 && pondLevel(s) >= s.targetLine) reached = f / 60
+      }
+      expect(reached, 'seed ' + seed).toBeGreaterThan(0)
+      expect(reached).toBeLessThan(s.limit * 0.6)
+      expect(s.level).toBe(1)
+    }
+  })
     it('人类 bot 种子 ' + seed + '：五关全部过关且每关剩余 >= 10 秒', () => {
       const r = runHumanBot(seed)
       expect(r.phase).toBe('win')

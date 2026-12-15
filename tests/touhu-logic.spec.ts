@@ -1,9 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARROW_R, ARROWS_PER_ROUND, GROUND_Y, GRAVITY, POT_BODY_W, RESTITUTION, ROUND_COUNT,
-  beginCharge, cloneState, confirmRound, createState, innerHalf, mouthY, mulberry32, readPhase, release,
-  resolveArrow, setAngle, setAim, startRound, step, windLabel,
-  type ShotResult, type TouhuState,
+  aimAt,
+  ANGLE_MAX,
+  ANGLE_MIN,
+  ARROW_R,
+  ARROWS_PER_ROUND,
+  beginCharge,
+  cloneState,
+  confirmRound,
+  createState,
+  GRAVITY,
+  GROUND_Y,
+  innerHalf,
+  LAUNCH_X,
+  LAUNCH_Y,
+  mouthY,
+  mulberry32,
+  POT_BODY_W,
+  readPhase,
+  release,
+  resolveArrow,
+  RESTITUTION,
+  ROUND_COUNT,
+  setAim,
+  setAngle,
+  type ShotResult,
+  startRound,
+  step,
+  type TouhuState,
+  windLabel,
 } from '../src/client/games/touhu/engine.ts'
 
 /** 一帧的秒数（60fps）。 */
@@ -335,6 +360,29 @@ describe('touhu logic', () => {
     expect(xb - xa).toBeGreaterThan(10)
   })
 
+
+  it('aimAt 以出手点为参照：箭指向鼠标，角度为几何真实值', () => {
+    const s = createState(mulberry32(21))
+    // 鼠标在出手点正右偏上 45° 的位置。
+    aimAt(s, LAUNCH_X + 100, LAUNCH_Y - 100)
+    expect(s.angle).toBeCloseTo(Math.PI / 4, 5)
+    // 正右方 → 0° 被钳到最小仰角 20°。
+    aimAt(s, LAUNCH_X + 200, LAUNCH_Y)
+    expect(s.angle).toBe(ANGLE_MIN)
+    // 正上方 → 90° 被钳到最大仰角 70°。
+    aimAt(s, LAUNCH_X, LAUNCH_Y - 200)
+    expect(s.angle).toBe(ANGLE_MAX)
+    // 出手点左侧(反方向):按上下半平面钳制——上方钳到最大仰角,下方钳到最小仰角。
+    aimAt(s, LAUNCH_X - 50, LAUNCH_Y - 100)
+    expect(s.angle).toBe(ANGLE_MAX)
+    aimAt(s, LAUNCH_X - 50, LAUNCH_Y + 50)
+    expect(s.angle).toBe(ANGLE_MIN)
+    aimAt(s, LAUNCH_X + 100, LAUNCH_Y + 50)
+    expect(s.angle).toBe(ANGLE_MIN)
+    // 区间内的中间值:30°。
+    aimAt(s, LAUNCH_X + 100, LAUNCH_Y - 100 * Math.tan(Math.PI / 6))
+    expect(s.angle).toBeCloseTo(Math.PI / 6, 5)
+  })
   it('人类 bot（±3 帧释放抖动、±0.02 rad 仰角误差）在 3 个种子上通关 5 关', () => {
     const reports = [1, 42, 2024].map((seed) => runHumanBot(seed))
     const summary = reports.map((r) => '[seed ' + r.phase + ' score=' + r.score + ' ins=' + r.ins + ' t=' + r.time.toFixed(1) + 's ' + r.perRound + ']').join(' ')
