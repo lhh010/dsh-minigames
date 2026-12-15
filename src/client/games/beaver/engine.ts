@@ -260,7 +260,7 @@ export function createState(rng: () => number, level = 0): BeaverState {
     paused: false,
     helpOpen: false,
     score: 0,
-    notice: '把木头堆到坝段两岸，让塘水位漫过目标线并保持',
+    notice: '坝段每一列都堆到堰顶(红框是漏点)，水蓄到坝顶后保持即可过关',
     noticeTimer: 4,
     driftIn: spec.drift,
     crest: crestHeight(level),

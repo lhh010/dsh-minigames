@@ -49,8 +49,8 @@ const HELP_LINES: readonly string[] = [
   '河狸筑坝 · 规则与技巧',
   '1. 目标：把塘区水蓄到坝顶（金色目标线）并保持指定秒数，共 5 关，都要在时限内完成。',
   '2. 来水从左侧注入：点击坝段放一根木头（坝段两侧一列内都算），上游还会定时漂来木头。',
-  '3. 溢洪道：坝段中间的灰色石堰是固定缺口，水从它顶上流走，所以塘水位由最低的坝列决定。',
-  '4. 坝列要堆得比堰顶高一根木头；参差的坝列被水漫过时顶木会被冲走并扣 3 秒。',
+  '3. 溢洪道：坝段中间的灰色石堰是固定缺口，水从它顶上流走；塘水位最高就到堰顶。',
+  '4. 坝段每一列都要堆到堰顶(红框「漏」= 水从这列漏走)；比最低坝列高却仍被水漫过的列会被冲走顶木并扣 3 秒。',
   '5. 木头有限：提前把坝堆高，别等水漫过来才加高；水位达标后进度条蓄满即过关。',
   '6. 第 5 关有暴雨预警：来水骤增、水位突涨，坝顶要留足余量。',
   '7. 按键：点击坝段放木头 · P 暂停 · R 重开 · H 说明。',
@@ -223,6 +223,46 @@ function drawLogs(ctx: CanvasRenderingContext2D, state: BeaverState): void {
       ctx.fill()
       ctx.strokeStyle = '#5c3a18'
       ctx.stroke()
+    }
+  }
+}
+
+/**
+ * 漏点提示:坝段里还没堆到堰顶的列是过水口(水从这里漏走),画成红色半透明
+ * 虚框 + 向下箭头 + 「漏」字;塘水面已高于该列顶时加亮,让玩家一眼看出
+ * 「坝段每一列都要堆到堰顶」——否则两根高柱之间照样漏光。
+ */
+function drawLeakGaps(ctx: CanvasRenderingContext2D, state: BeaverState): void {
+  const pondSurface = pondLevel(state)
+  for (let i = DAM[0]; i <= DAM[1]; i += 1) {
+    if (i === SPILL_COL) continue
+    const c = state.cols[i]!
+    if (c.ground >= state.crest) continue
+    const top = yOf(c.ground)
+    const bottom = yOf(state.crest)
+    const x = xOf(i)
+    // y 轴向下为正,地面越高 y 越小:漏口高度 = 顶 y - 堰顶 y。
+    const h = top - bottom
+    if (h < 4) continue
+    const leaking = pondSurface > c.ground
+    ctx.fillStyle = leaking ? 'rgba(248,113,113,0.28)' : 'rgba(248,113,113,0.10)'
+    ctx.fillRect(x + 1.5, top, COL_W - 3, h)
+    ctx.strokeStyle = leaking ? 'rgba(248,113,113,0.95)' : 'rgba(248,113,113,0.55)'
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([4, 3])
+    ctx.strokeRect(x + 1.5, top, COL_W - 3, h)
+    ctx.setLineDash([])
+    if (h >= 22) {
+      ctx.font = '600 11px system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = leaking ? '#fca5a5' : 'rgba(252,165,165,0.6)'
+      ctx.fillText('漏', x + COL_W / 2, top + 13)
+      ctx.beginPath()
+      ctx.moveTo(x + COL_W / 2 - 4, top + 18)
+      ctx.lineTo(x + COL_W / 2 + 4, top + 18)
+      ctx.lineTo(x + COL_W / 2, top + 24)
+      ctx.closePath()
+      ctx.fill()
     }
   }
 }
@@ -418,6 +458,7 @@ export function renderBeaver(ctx: CanvasRenderingContext2D, state: BeaverState):
   drawTerrain(ctx, state)
   drawWater(ctx, state)
   drawLogs(ctx, state)
+  drawLeakGaps(ctx, state)
   drawMarkers(ctx, state)
   drawBeaver(ctx, state)
   drawDriftLog(ctx, state)
