@@ -108,9 +108,9 @@ est includes `@dsh-external/dsh-minigames` and `/plugins/@dsh-external/dsh-minig
 
 ## Changelog
 
-### 2026-12-17 · v0.12.39 — declare dsh-v0.3.0-rc.1 ~ rc.3 support
+### 2026-12-19 · v0.12.39 — declare dsh-v0.3.0-rc.1 ~ rc.4 support
 
-- **Declaration**: supports dsh-v0.3.0-rc.1 / rc.2 / rc.3 (verified live 2026-12-17: active with zero adaptation on rc.3, all 286 games playable; since rc.1 the 0.3.0 line is the default install — Cordis 4.0.0-rc.12, the session responsibility re-split and the standardized front-end artifact loading do not touch this plugin's injection surface, as it is a pure browser bundle with no host-side service dependency).
+- **Declaration**: supports dsh-v0.3.0-rc.1 / rc.2 / rc.3 / rc.4 (verified live 2026-12-19: active with zero adaptation on rc.4, all 286 games playable; since rc.1 the 0.3.0 line is the default install — Cordis 4.0.0-rc.12, the session responsibility re-split and the standardized front-end artifact loading do not touch this plugin's injection surface, as it is a pure browser bundle with no host-side service dependency).
 - **Back-fill**: v0.12.37 had already registered 0.2.3-alpha.2 ~ alpha.4 and 0.3.0-alpha.1 in compatibility.json, but this changelog was not updated; for the host range of each release from v0.3.28 to v0.12.38, [compatibility.json](compatibility.json) is authoritative (it is maintained at every release).
 
 ### 2026-11-08 · v0.11.4 — 103-game milestone
