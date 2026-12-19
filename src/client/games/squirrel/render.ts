@@ -211,11 +211,12 @@ function drawHud(ctx: CanvasRenderingContext2D, state: SquirrelState): void {
 
 /** 绘制一棵树：树干 + 两层圆形树冠；家格多画一个树洞。 */
 function drawTree(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, home: boolean): void {
-  const r = s * 0.36
-  ctx.fillStyle = TRUNK
-  ctx.fillRect(cx - s * 0.07, cy, s * 0.14, s * 0.34)
-  glow(ctx, CANOPY, 6)
-  ctx.fillStyle = CANOPY
+  // 家(老橡树)比普通树大一号,树冠带金色光晕,树洞描边——在一片树里一眼认出。
+  const r = s * (home ? 0.46 : 0.36)
+ ctx.fillStyle = TRUNK
+  ctx.fillRect(cx - s * (home ? 0.1 : 0.07), cy, s * (home ? 0.2 : 0.14), s * 0.34)
+  glow(ctx, home ? THEME.gold : CANOPY, home ? 14 : 6)
+ ctx.fillStyle = CANOPY
   ctx.beginPath()
   ctx.arc(cx, cy - r * 0.1, r, 0, Math.PI * 2)
   ctx.fill()
@@ -224,12 +225,16 @@ function drawTree(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: numb
   ctx.beginPath()
   ctx.arc(cx - r * 0.3, cy - r * 0.4, r * 0.5, 0, Math.PI * 2)
   ctx.fill()
-  if (home) {
-    ctx.fillStyle = HOME_HOLE
-    ctx.beginPath()
-    ctx.ellipse(cx, cy + s * 0.2, s * 0.11, s * 0.14, 0, 0, Math.PI * 2)
-    ctx.fill()
-  }
+ if (home) {
+   ctx.fillStyle = HOME_HOLE
+   ctx.beginPath()
+    ctx.ellipse(cx, cy + s * 0.22, s * 0.13, s * 0.16, 0, 0, Math.PI * 2)
+   ctx.fill()
+    ctx.strokeStyle = THEME.gold
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.lineWidth = 1
+ }
 }
 
 /** 绘制松鼠：身体、肚皮、头、耳朵、大尾巴，按 face 朝向镜像。 */
@@ -349,6 +354,35 @@ function drawBoard(ctx: CanvasRenderingContext2D, state: SquirrelState, view: Sq
   // 松鼠永远画在最上层，冬天可见。
   const sq = state.squirrel
   drawSquirrel(ctx, lay.ox + sq.x * s + s / 2, lay.oy + sq.y * s + s / 2, s, sq.face, sq.carrying, state.busy > 0)
+
+  // 家(老橡树树洞)指引:秋天常驻小「家」标签让人认出起点;
+  // 冬天吃满坚果后改为金色跳动箭头 + 大「家」字——该回家了。
+  const hx = lay.ox + state.home.x * s + s / 2
+  const hy = lay.oy + state.home.y * s
+  const goHome = winter && state.eaten >= state.target && state.phase === 'winter'
+  if (goHome) {
+    const bob = Math.sin(view.clockMs * 0.008) * 4
+    const ay = hy - 6 + bob
+    ctx.fillStyle = THEME.gold
+    glow(ctx, THEME.gold, 10)
+    ctx.beginPath()
+    ctx.moveTo(hx, ay + 10)
+    ctx.lineTo(hx - 9, ay - 2)
+    ctx.lineTo(hx + 9, ay - 2)
+    ctx.closePath()
+    ctx.fill()
+    noGlow(ctx)
+    ctx.font = 'bold 16px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText('家', hx, ay - 8)
+  } else {
+    ctx.font = '600 12px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = THEME.gold
+    ctx.fillText('家', hx, hy - 4)
+  }
 
   // 阶段横幅：居中大字「秋」/「冬」，随 bannerTimer 淡出。
   if (state.bannerTimer > 0 && !view.paused && state.phase !== 'over' && state.phase !== 'win') {

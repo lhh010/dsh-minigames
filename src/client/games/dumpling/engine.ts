@@ -434,9 +434,16 @@ export function clickPleat(s: DumplingState): PleatGrade | null {
   if (grade === 'perfect') s.pleats.perfect += 1
   else if (grade === 'good') s.pleats.good += 1
   else s.pleats.miss += 1
-  s.pleats.index += 1
+  // 只有对准(完美 / 不错)才算捏上这一褶;捏歪不推进,这一褶要重新捏。
+  // 捏歪掉质量(miss 计数)并进入冷却,但不计入完成。
   s.pleats.cooldown = PINCH_COOLDOWN
-  if (s.pleats.index >= s.pleats.total) serveDumpling(s)
+  if (grade !== 'miss') {
+    s.pleats.index += 1
+    if (s.pleats.index >= s.pleats.total) serveDumpling(s)
+  } else {
+    s.notice = '捏歪了，这一褶重来'
+    s.noticeTimer = 1.2
+  }
   return grade
 }
 

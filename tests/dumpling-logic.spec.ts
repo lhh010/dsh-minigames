@@ -260,10 +260,15 @@ describe('dumpling logic', () => {
     frames(s, 8)
     s.sweep.t = pleatMarker(1, s.pleats.total) + (perfectWindowFor(0) + goodWindowFor(0)) / 2
     expect(clickPleat(s)).toBe('good')
+   frames(s, 8)
+   s.sweep.t = pleatMarker(2, s.pleats.total) + goodWindowFor(0) + 0.05
+   expect(clickPleat(s)).toBe('miss')
+    // 捏歪不计入完成:第 3 褶仍是下一个目标,需重新捏。
+    expect(s.pleats).toMatchObject({ index: 2, perfect: 1, good: 1, miss: 1 })
     frames(s, 8)
-    s.sweep.t = pleatMarker(2, s.pleats.total) + goodWindowFor(0) + 0.05
-    expect(clickPleat(s)).toBe('miss')
-    expect(s.pleats).toMatchObject({ index: 3, perfect: 1, good: 1, miss: 1 })
+    s.sweep.t = pleatMarker(2, s.pleats.total)
+    expect(clickPleat(s)).toBe('perfect')
+    expect(s.pleats.index).toBe(3)
   })
 
   it('捏满自动上桌：质量分计入总分、订单出队、饺子进度重置', () => {

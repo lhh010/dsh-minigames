@@ -142,7 +142,7 @@ function drawFillMeter(ctx: CanvasRenderingContext2D, state: DumplingState): voi
 }
 
 /** 中间案台：按制作阶段画皮 / 馅 / 褶点；扫动光标在轨道上。 */
-function drawBoard(ctx: CanvasRenderingContext2D, state: DumplingState): void {
+function drawBoard(ctx: CanvasRenderingContext2D, state: DumplingState, view: DumplingView): void {
   drawCard(ctx, BOARD_RECT, 12)
   const cx = BOARD_RECT.x + BOARD_RECT.w / 2
   const cy = BOARD_RECT.y + BOARD_RECT.h / 2 - 6
@@ -169,20 +169,48 @@ function drawBoard(ctx: CanvasRenderingContext2D, state: DumplingState): void {
     ctx.fillStyle = '#b07a3c'
     ctx.fill()
   }
-  if (state.stage === 'pleat') {
-    const total = state.pleats.total
-    for (let i = 0; i < total; i += 1) {
-      const m = pleatMarker(i, total)
-      const ang = Math.PI * (0.15 + 0.7 * m)
-      const px = cx + Math.cos(Math.PI - ang) * 104
-      const py = cy - Math.sin(ang) * 62
-      const done = i < state.pleats.index
-      ctx.beginPath()
-      ctx.arc(px, py, 5, 0, Math.PI * 2)
-      ctx.fillStyle = done ? THEME.good : accent(3)
-      ctx.fill()
-    }
-  }
+ if (state.stage === 'pleat') {
+   const total = state.pleats.total
+   for (let i = 0; i < total; i += 1) {
+     const m = pleatMarker(i, total)
+     const ang = Math.PI * (0.15 + 0.7 * m)
+     const px = cx + Math.cos(Math.PI - ang) * 104
+     const py = cy - Math.sin(ang) * 62
+     const done = i < state.pleats.index
+      if (done) {
+        // 已捏好的褶:从皮边向馅心的一道褶皱纹 + 绿色小点,一眼看出进度。
+        const inx = cx + Math.cos(Math.PI - ang) * 66
+        const iny = cy - Math.sin(ang) * 38
+        ctx.strokeStyle = THEME.good
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.moveTo(px, py)
+        ctx.lineTo(inx, iny)
+        ctx.stroke()
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2)
+        ctx.fillStyle = THEME.good
+        ctx.fill()
+      } else {
+        const next = i === state.pleats.index
+        if (next) {
+          // 下一个要捏的褶点:金色脉冲光环。
+          const pulse = 7 + Math.sin(view.clockMs * 0.01) * 3
+          ctx.beginPath()
+          ctx.arc(px, py, pulse, 0, Math.PI * 2)
+          ctx.strokeStyle = THEME.gold
+          ctx.lineWidth = 2
+          ctx.stroke()
+          ctx.lineWidth = 1
+        }
+        ctx.beginPath()
+        ctx.arc(px, py, 5, 0, Math.PI * 2)
+        ctx.fillStyle = next ? THEME.gold : accent(3)
+        ctx.fill()
+      }
+   }
+ }
   ctx.font = '500 13px system-ui, sans-serif'
   ctx.textAlign = 'center'
   ctx.fillStyle = THEME.textMuted
@@ -356,9 +384,9 @@ export function resolveRenderPhase(state: DumplingState, view: DumplingView): Re
 export function renderDumpling(ctx: CanvasRenderingContext2D, state: DumplingState, view: DumplingView): void {
   drawBackground(ctx, VIEW_W, VIEW_H)
   drawHud(ctx, state)
-  drawFillMeter(ctx, state)
-  drawBoard(ctx, state)
-  drawQueue(ctx, state)
+ drawFillMeter(ctx, state)
+ drawBoard(ctx, state, view)
+ drawQueue(ctx, state)
   drawTrack(ctx, { ...view, state })
   drawStatus(ctx, state)
   drawBanner(ctx, state)
