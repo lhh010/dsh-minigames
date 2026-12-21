@@ -75,6 +75,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   reaction: 'reflex', typing: 'reflex', juggle: 'reflex', steadyhand: 'reflex',
   qwop: 'reflex',
   // 物理·运动
+  salmonrun: 'physics',
   hooprolling: 'physics',
   spinningtop: 'physics',
   pogs: 'physics',
