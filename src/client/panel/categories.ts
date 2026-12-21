@@ -63,6 +63,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   fruitslash: 'arcade', gravflip: 'arcade', copter: 'arcade',
   whack: 'arcade', piano: 'arcade', rhythm: 'arcade', elevator: 'arcade', sorter: 'arcade', ringtoss: 'arcade', dig: 'arcade', claw: 'arcade', plinko: 'arcade', firefighter: 'arcade', screwsort: 'arcade', fireworks: 'arcade', burger: 'arcade', missile: 'arcade',
   // 反应
+  liondance: 'reflex',
   ramenpull: 'reflex',
   dumpling: 'reflex',
   touhu: 'reflex',
