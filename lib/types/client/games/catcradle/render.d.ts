@@ -16,27 +16,27 @@ export declare const STRING_RECT: {
     readonly x: 16;
     readonly y: 54;
     readonly w: 608;
-    readonly h: 180;
+    readonly h: 170;
 };
 /** 动作序列条。 */
 export declare const SEQ_RECT: {
     readonly x: 16;
-    readonly y: 242;
+    readonly y: 232;
     readonly w: 608;
     readonly h: 52;
 };
 /** 按键帽行。 */
 export declare const KEYS_RECT: {
     readonly x: 16;
-    readonly y: 300;
+    readonly y: 290;
     readonly w: 608;
     readonly h: 56;
 };
 export declare const STATUS_RECT: {
     readonly x: 16;
-    readonly y: 362;
+    readonly y: 352;
     readonly w: 608;
-    readonly h: 28;
+    readonly h: 38;
 };
 export declare const HELP_PANEL: {
     readonly x: 70;
@@ -50,16 +50,15 @@ export interface CatView {
     helpOpen: boolean;
     clockMs: number;
 }
-/** 动作 → 键帽(显示用)。 */
+/** 动作 → 键帽。 */
 export declare const MOVE_KEYS: Record<Move, string>;
-/** 键帽在 KEYS_RECT 内的四个位置。 */
 export declare const KEY_SLOTS: Record<Move, {
     x: number;
     y: number;
     w: number;
     h: number;
 }>;
-/** 键帽命中测试:返回点中的动作,没有返回 null。 */
+/** 键帽命中测试。 */
 export declare function keyAt(x: number, y: number): Move | null;
 export declare function helpButtonHit(x: number, y: number): boolean;
 export declare function resolveRenderPhase(state: CatState, view: CatView): RenderPhase;

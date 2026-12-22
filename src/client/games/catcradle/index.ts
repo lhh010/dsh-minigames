@@ -172,7 +172,7 @@ export const catcradleGame: MiniGameDefinition = {
   id: 'catcradle',
   title: '翻花绳',
   icon: '🧶',
-  description: '看完示范后按顺序复刻每个花式——J 取、K 放、L 翻、; 转,按错回到开头扣一命,完成一个花式回一命。花式越往后越长、示范越快。',
-  controls: ['J 取 · K 放 · L 翻 · ; 转(按示范顺序)', 'P 暂停 · R 重开 · H 说明'],
+  description: '和对手轮流翻绳:对手演示翻法,轮到你时照着按——J 取、K 放、L 翻、; 转。每翻一次绳形变一次,翻到目标形(如渔网)过关;翻错扣一机会,翻出新形回一个。',
+  controls: ['J 取 · K 放 · L 翻 · ; 转(轮到你时照对手的顺序)', 'P 暂停 · R 重开 · H 说明'],
   create: createCatGame,
 }
