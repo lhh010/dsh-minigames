@@ -7,6 +7,8 @@
  */
 export declare const VIEW_W = 640;
 export declare const VIEW_H = 400;
+/** 河面横向总长(世界坐标):相机跟随石片,画面只是一扇窗。 */
+export declare const RIVER_LEN = 2600;
 export declare const LEVEL_COUNT = 5;
 /** 水面 y(逻辑坐标)。 */
 export declare const WATER_Y = 300;

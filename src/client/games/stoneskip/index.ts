@@ -35,7 +35,7 @@ function createSkipGame(host: HTMLElement, options?: MiniGameMountOptions): Mini
   let state: StoneState = createState(mulberry32(nextSeed()))
   let overSince = 0
   let lastTotal = -1
-  const view: StoneView = { paused: false, helpOpen: false, clockMs: 0, aim: null, trail: [], splashes: [] }
+  const view: StoneView = { paused: false, helpOpen: false, clockMs: 0, aim: null, trail: [], splashes: [], camX: 0 }
   let prevBounces = 0
   let prevStone = false
 
@@ -53,8 +53,9 @@ function createSkipGame(host: HTMLElement, options?: MiniGameMountOptions): Mini
     state = createState(mulberry32(nextSeed()))
     overSince = 0
     view.trail = []
-    view.splashes = []
-    prevBounces = 0
+   view.splashes = []
+    view.camX = 0
+   prevBounces = 0
     reportScore()
     renderNow()
   }

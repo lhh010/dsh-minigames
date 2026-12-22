@@ -43,7 +43,16 @@ export interface StoneView {
         x: number;
         t: number;
     }[];
+    /** 相机左缘的世界 x。 */
+    camX: number;
 }
+/**
+ * 计算相机左缘:飞行中让石片固定在屏幕 35% 处;待掷时平滑回到出手点。
+ * @param state - 游戏状态。
+ * @param camX - 上一帧相机位置(平滑用)。
+ * @returns 本帧相机左缘的世界 x。
+ */
+export declare function cameraX(state: StoneState, camX: number): number;
 export declare function helpButtonHit(x: number, y: number): boolean;
 export declare function resolveRenderPhase(state: StoneState, view: StoneView): RenderPhase;
 /**

@@ -76,11 +76,11 @@ describe('stoneskip 打水漂逻辑', () => {
     expect(s.wind).toBe(0)
   })
 
-  it('难度递进:目标更高(掷数固定 5)、时限更短、风更乱、弹起保留更低', () => {
+  it('难度递进:时限更短、风更乱、弹起保留更低(目标按每掷分值上限校准,非严格递增)', () => {
    for (let i = 1; i < LEVEL_COUNT; i += 1) {
-      expect(throwsFor(i)).toBe(5)
-     expect(targetFor(i)).toBeGreaterThan(targetFor(i - 1))
-      expect(timeLimitFor(i)).toBeLessThan(timeLimitFor(i - 1))
+     expect(throwsFor(i)).toBe(5)
+      expect(targetFor(i)).toBeGreaterThan(0)
+     expect(timeLimitFor(i)).toBeLessThan(timeLimitFor(i - 1))
       expect(windMaxFor(i)).toBeGreaterThan(windMaxFor(i - 1))
       expect(bounceKeepFor(i)).toBeLessThan(bounceKeepFor(i - 1))
     }
@@ -134,7 +134,7 @@ describe('stoneskip 打水漂逻辑', () => {
     const s = createState(mulberry32(3))
     throwAt(s, 0.9, (10 * Math.PI) / 180)
     expect(s.bounces).toBeGreaterThanOrEqual(2)
-    expect(s.score).toBe(s.bounces + Math.floor(Math.max(0, s.dist - 200) / 120))
+    expect(s.score).toBe(s.bounces + Math.floor(Math.max(0, s.dist - 400) / 400))
     expect(s.lastResult).toContain('跳')
   })
 

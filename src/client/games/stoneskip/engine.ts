@@ -8,6 +8,8 @@
 
 export const VIEW_W = 640
 export const VIEW_H = 400
+/** 河面横向总长(世界坐标):相机跟随石片,画面只是一扇窗。 */
+export const RIVER_LEN = 2600
 export const LEVEL_COUNT = 5
 /** 水面 y(逻辑坐标)。 */
 export const WATER_Y = 300
@@ -103,7 +105,8 @@ export function targetFor(level: number): number {
  // 实测校准:每掷约 6-8 分(2-3 跳 + 远度),目标 = 掷数 × 5 留余量;
  // 目标 = 掷数 × 每掷所需分(3→6 递增),既单调递增又每关可达。
  // 原 8+4·level 在 L5 要 24 分却只有 2 掷,参数级不可赢。
-  return [15, 20, 25, 28, 30][level] ?? 30
+  // 按实测每掷分值(弹起保留递减,越往后每掷越少)定在上限约 80%:15/18/18/17/17。
+  return [15, 18, 18, 17, 17][level] ?? 17
 }
 
 /** 第 level 关(0 基)时限秒数。 */
@@ -236,8 +239,9 @@ export function step(s: StoneState, dt: number): void {
         settle(s)
       }
     }
-    // 飞出画面右侧也结算。
-    if (st.x > VIEW_W + 40) settle(s)
+   // 飞出画面右侧也结算。
+    // 飞到河面尽头结算。
+    if (st.x > RIVER_LEN) settle(s)
     return
   }
   // 时限。
@@ -252,7 +256,8 @@ function settle(s: StoneState): void {
   const st = s.stone
   s.stone = null
   if (st === null) return
- const farBonus = Math.floor(Math.max(0, s.dist - 200) / 120)
+  // 远度分:每漂出 400 单位 +1(河面总长 2600)。
+  const farBonus = Math.floor(Math.max(0, s.dist - 400) / 400)
   // 沉没(0 跳)不给远度分——否则大角度猛掷也能刷分。
   const pts = s.bounces === 0 ? 0 : s.bounces + farBonus
   s.score += pts

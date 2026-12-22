@@ -8,8 +8,9 @@ import { THEME, accent, drawBackground, drawOverlay, hudPair, roundRectPath } fr
 import {
   ANGLE_MAX,
   ANGLE_MIN,
-  LEVEL_COUNT,
-  SPEED_MAX,
+ LEVEL_COUNT,
+  RIVER_LEN,
+ SPEED_MAX,
   SPEED_MIN,
   THROW_X,
   THROW_Y,
@@ -41,6 +42,8 @@ export interface StoneView {
   trail: { x: number, y: number }[]
   /** 水花特效。 */
   splashes: { x: number, t: number }[]
+  /** 相机左缘的世界 x。 */
+  camX: number
 }
 
 const HELP_LINES: readonly string[] = [
@@ -89,23 +92,41 @@ function drawHud(ctx: CanvasRenderingContext2D, state: StoneState): void {
   hudPair(ctx, HUD_RECT.x + HUD_RECT.w - 12, y, '总分', String(Math.round(state.total)), 'right', THEME.gold)
 }
 
-/** 湖面与天空。 */
-function drawScene(ctx: CanvasRenderingContext2D, view: StoneView): void {
-  // 天空渐变感:两段色块。
+/**
+ * 计算相机左缘:飞行中让石片固定在屏幕 35% 处;待掷时平滑回到出手点。
+ * @param state - 游戏状态。
+ * @param camX - 上一帧相机位置(平滑用)。
+ * @returns 本帧相机左缘的世界 x。
+ */
+export function cameraX(state: StoneState, camX: number): number {
+  const target = state.stone === null ? 0 : Math.max(0, state.stone.x - VIEW_W * 0.35)
+  return camX + (target - camX) * 0.12
+}
+
+/** 湖面与天空(世界 x 经相机 camX 转屏幕)。 */
+function drawScene(ctx: CanvasRenderingContext2D, state: StoneState, view: StoneView): void {
+  const cam = view.camX
+ // 天空渐变感:两段色块。
   ctx.fillStyle = '#1a2340'
   ctx.fillRect(0, 54, VIEW_W, WATER_SCREEN_Y - 54)
   ctx.fillStyle = '#121a30'
   ctx.fillRect(0, 54, VIEW_W, 80)
-  // 远山。
+  // 远山:按世界坐标周期重复(周期 800),0.4 视差——滚动时能看出在前进。
   ctx.fillStyle = '#232c48'
+  const P = 800
+  const px0 = -((cam * 0.4) % P)
   ctx.beginPath()
-  ctx.moveTo(0, WATER_SCREEN_Y)
-  ctx.lineTo(120, WATER_SCREEN_Y - 70)
-  ctx.lineTo(260, WATER_SCREEN_Y - 30)
-  ctx.lineTo(400, WATER_SCREEN_Y - 90)
-  ctx.lineTo(560, WATER_SCREEN_Y - 40)
-  ctx.lineTo(VIEW_W, WATER_SCREEN_Y - 60)
-  ctx.lineTo(VIEW_W, WATER_SCREEN_Y)
+  ctx.moveTo(-10, WATER_SCREEN_Y)
+  for (let k = 0; k <= 2; k += 1) {
+    const bx = px0 + k * P
+    ctx.lineTo(bx + 120, WATER_SCREEN_Y - 70)
+    ctx.lineTo(bx + 260, WATER_SCREEN_Y - 30)
+    ctx.lineTo(bx + 400, WATER_SCREEN_Y - 90)
+    ctx.lineTo(bx + 560, WATER_SCREEN_Y - 40)
+    ctx.lineTo(bx + P, WATER_SCREEN_Y - 60)
+  }
+  ctx.lineTo(VIEW_W + 10, WATER_SCREEN_Y - 60)
+  ctx.lineTo(VIEW_W + 10, WATER_SCREEN_Y)
   ctx.closePath()
   ctx.fill()
   // 水面。
@@ -115,7 +136,7 @@ function drawScene(ctx: CanvasRenderingContext2D, view: StoneView): void {
   ctx.lineWidth = 1
   for (let i = 0; i < 6; i += 1) {
     const yy = WATER_SCREEN_Y + 8 + i * 7
-    const off = ((view.clockMs * 0.03 + i * 23) % 60)
+    const off = ((view.clockMs * 0.03 + i * 23) % 60) - (cam % 60)
     ctx.beginPath()
     for (let xx = -60; xx < VIEW_W + 60; xx += 60) {
       ctx.moveTo(xx - off, yy)
@@ -123,13 +144,38 @@ function drawScene(ctx: CanvasRenderingContext2D, view: StoneView): void {
     }
     ctx.stroke()
   }
-  // 出手点:岸边石头。
-  ctx.fillStyle = '#4a4030'
-  ctx.fillRect(0, THROW_Y + 10, 90, WATER_SCREEN_Y - THROW_Y + 20)
-  ctx.fillStyle = '#6b5a3b'
-  ctx.beginPath()
-  ctx.ellipse(THROW_X - 10, THROW_Y + 14, 26, 12, 0, 0, Math.PI * 2)
-  ctx.fill()
+  // 岸边树:世界坐标每 300 一棵(视差 0.7),让滚动有近处参照。
+  ctx.fillStyle = '#2f4a3a'
+  const T = 300
+  const tx0 = -((cam * 0.7) % T)
+  for (let k = 0; k <= 3; k += 1) {
+    const bx = tx0 + k * T + 150
+    ctx.beginPath()
+    ctx.moveTo(bx, WATER_SCREEN_Y)
+    ctx.lineTo(bx - 22, WATER_SCREEN_Y)
+    ctx.lineTo(bx - 14, WATER_SCREEN_Y - 40)
+    ctx.lineTo(bx + 14, WATER_SCREEN_Y - 40)
+    ctx.lineTo(bx + 22, WATER_SCREEN_Y)
+    ctx.closePath()
+    ctx.fill()
+  }
+  // 出手点:岸边石头(只在相机附近可见)。
+  const sx = -cam
+  if (sx > -100) {
+    ctx.fillStyle = '#4a4030'
+    ctx.fillRect(sx, THROW_Y + 10, 90, WATER_SCREEN_Y - THROW_Y + 20)
+    ctx.fillStyle = '#6b5a3b'
+    ctx.beginPath()
+    ctx.ellipse(sx + THROW_X - 10, THROW_Y + 14, 26, 12, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  // 河面尽头标志。
+  const ex = RIVER_LEN - cam
+  if (ex < VIEW_W + 40) {
+    ctx.fillStyle = 'rgba(224,175,104,0.35)'
+    ctx.fillRect(ex - 4, WATER_SCREEN_Y - 40, 8, 40)
+  }
+  void state
 }
 
 /** 瞄准虚线(以出手点为参照指向鼠标)与力度条。 */
@@ -183,8 +229,8 @@ function drawStone(ctx: CanvasRenderingContext2D, state: StoneState, view: Stone
       const ang = -Math.PI / 2 + (i - 2) * 0.5
       const r = 6 + k * 14
       ctx.beginPath()
-      ctx.moveTo(sp.x, WATER_SCREEN_Y)
-      ctx.lineTo(sp.x + Math.cos(ang) * r, WATER_SCREEN_Y + Math.sin(ang) * r)
+      ctx.moveTo(sp.x - view.camX, WATER_SCREEN_Y)
+      ctx.lineTo(sp.x - view.camX + Math.cos(ang) * r, WATER_SCREEN_Y + Math.sin(ang) * r)
       ctx.stroke()
     }
     ctx.lineWidth = 1
@@ -193,15 +239,15 @@ function drawStone(ctx: CanvasRenderingContext2D, state: StoneState, view: Stone
     ctx.strokeStyle = 'rgba(226,226,238,0.25)'
     ctx.lineWidth = 1
     ctx.beginPath()
-    ctx.moveTo(view.trail[0]!.x, view.trail[0]!.y)
-    for (const p of view.trail) ctx.lineTo(p.x, p.y)
+    ctx.moveTo(view.trail[0]!.x - view.camX, view.trail[0]!.y)
+    for (const p of view.trail) ctx.lineTo(p.x - view.camX, p.y)
     ctx.stroke()
   }
   const st = state.stone
   if (st === null) return
   ctx.fillStyle = '#e8e0d0'
   ctx.beginPath()
-  ctx.ellipse(st.x, st.y, 7, 4, Math.atan2(st.vy, st.vx), 0, Math.PI * 2)
+  ctx.ellipse(st.x - view.camX, st.y, 7, 4, Math.atan2(st.vy, st.vx), 0, Math.PI * 2)
   ctx.fill()
   ctx.strokeStyle = '#8a8070'
   ctx.stroke()
@@ -279,9 +325,10 @@ export function resolveRenderPhase(state: StoneState, view: StoneView): RenderPh
  * @param view - 当前视图态(瞄准坐标、轨迹、水花)。
  */
 export function renderSkip(ctx: CanvasRenderingContext2D, state: StoneState, view: StoneView): void {
-  drawBackground(ctx, VIEW_W, VIEW_H)
-  drawHud(ctx, state)
-  drawScene(ctx, view)
+ drawBackground(ctx, VIEW_W, VIEW_H)
+  view.camX = cameraX(state, view.camX)
+ drawHud(ctx, state)
+  drawScene(ctx, state, view)
   drawStone(ctx, state, view)
   drawAim(ctx, state, view)
   drawStatus(ctx, state)
