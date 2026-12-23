@@ -25,7 +25,7 @@ export const HELP_PANEL = { x: 70, y: 60, w: 500, h: 280 } as const
 /** 右侧展开窗花的缩放与位置。 */
 const MIRROR_CX = FOLD_X
 const MIRROR_SCALE = 0.55
-const MIRROR_X = 420
+const MIRROR_X = 460
 
 export type RenderPhase = 'playing' | 'paused' | 'win' | 'over'
 

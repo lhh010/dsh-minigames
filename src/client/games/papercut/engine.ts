@@ -10,7 +10,7 @@ export const VIEW_W = 640
 export const VIEW_H = 400
 export const LEVEL_COUNT = 5
 /** 纸的区域(对折后的半张)。 */
-export const PAPER = { x: 100, y: 60, w: 220, h: 280 } as const
+export const PAPER = { x: 50, y: 60, w: 220, h: 280 } as const
 /** 折线 x(对称轴)。 */
 export const FOLD_X = PAPER.x + PAPER.w
 /** 允许的最大剪偏次数(超过失败)。 */

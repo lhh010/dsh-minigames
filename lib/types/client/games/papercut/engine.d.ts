@@ -10,7 +10,7 @@ export declare const VIEW_H = 400;
 export declare const LEVEL_COUNT = 5;
 /** 纸的区域(对折后的半张)。 */
 export declare const PAPER: {
-    readonly x: 100;
+    readonly x: 50;
     readonly y: 60;
     readonly w: 220;
     readonly h: 280;
