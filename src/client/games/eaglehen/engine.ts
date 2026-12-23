@@ -166,16 +166,6 @@ export function moveHen(s: HenState, x: number, y: number): void {
   s.hy = Math.max(FIELD.y + 16, Math.min(FIELD.y + FIELD.h - 16, y))
 }
 
-/** 点到线段距离。 */
-function pointToSegDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax
-  const dy = by - ay
-  const l2 = dx * dx + dy * dy
-  let t = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0
-  t = Math.max(0, Math.min(1, t))
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-}
-
 /** 两角度差(归一到 -π..π)。 */
 function angDiff(a: number, b: number): number {
   let d = a - b
@@ -237,43 +227,41 @@ export function step(s: HenState, dt: number): void {
       s.notice = '老鹰扑来了!面向它!'
       s.noticeTimer = 0.8
     }
-  } else if (s.mode === 'dive') {
-    const dx = s.tx - s.ax
-    const dy = s.ty - s.ay
-    const d = Math.hypot(dx, dy)
-    if (d < 8) {
-      // 到达:判定格挡还是叼走——母鸡挡在「鹰 → 队尾」线段附近且面向鹰才算挡住。
-      // (初版只看母鸡与鹰的距离:鹰直接飞到队尾不经过母鸡,朝向再准也没用。)
-      const guardD = pointToSegDist(s.hx, s.hy, s.ax, s.ay, s.tx, s.ty)
-      if (guardD < 48) {
-        const toHawk = Math.atan2(s.ay - s.hy, s.ax - s.hx)
-        if (Math.abs(angDiff(toHawk, s.facing)) < BLOCK_ANGLE) {
-          s.stamina -= 1
-          s.blockFlash = 0.4
-          s.score += 30
-          s.notice = '挡住了!+' + 30
-          s.noticeTimer = 0.8
-          if (s.stamina <= 0) {
-            s.score += 80
-            s.notice = '老鹰累了,飞回去歇会儿 +' + 80
-            s.stamina = staminaFor(s.level)
-            s.mode = 'retreat'
-            s.modeT = 1.8
-          }
-        } else {
-          grab(s)
-        }
-      } else {
-        grab(s)
-      }
+ } else if (s.mode === 'dive') {
+    // 队尾在动:目标点实时跟随,否则鹰追着旧位置永远到不了(d<8 不成立),在附近打转。
+    const tailNow = s.chicks[s.chicks.length - 1]
+    if (tailNow !== undefined) {
+      s.tx = tailNow.x
+      s.ty = tailNow.y
+    } else {
+      s.tx = s.hx
+      s.ty = s.hy
+    }
+   const dx = s.tx - s.ax
+   const dy = s.ty - s.ay
+   const d = Math.hypot(dx, dy)
+   // 途中格挡:鹰扑向队尾的路上,只要经过母鸡身边(< 55)且母鸡面向它,就被挡住——
+   // 这才是「母鸡张开翅膀护住身后」的真实机制;只在线段中点判定的话,鹰和队尾都在动,
+   // 线是动态的,人眼跟不上。
+   const hd = Math.hypot(s.ax - s.hx, s.ay - s.hy)
+   if (hd < 55) {
+     const toHawk = Math.atan2(s.ay - s.hy, s.ax - s.hx)
+     if (Math.abs(angDiff(toHawk, s.facing)) < BLOCK_ANGLE) {
+       block(s)
+       return
+     }
+   }
+    // 到达:格挡检查之后——鹰贴近队尾时若母鸡在身边且面向它,仍应先判格挡。
+    if (d < 20) {
+      grab(s)
       if (s.mode === 'dive') {
         s.mode = 'retreat'
         s.modeT = 1.2
       }
       return
     }
-    s.ax += (dx / d) * dive * dt
-    s.ay += (dy / d) * dive * dt
+   s.ax += (dx / d) * dive * dt
+   s.ay += (dy / d) * dive * dt
   } else {
     // retreat:拉远。
     s.orbitA += dt * 1.4
@@ -291,6 +279,25 @@ export function step(s: HenState, dt: number): void {
   if (s.time >= s.limit) {
     arrive(s)
   }
+}
+
+/** 格挡成功:扣鹰体力、加分;体力耗尽则退回盘旋歇会儿。 */
+function block(s: HenState): void {
+  s.stamina -= 1
+  s.blockFlash = 0.4
+  s.score += 30
+  s.notice = '挡住了!+' + 30
+  s.noticeTimer = 0.8
+  if (s.stamina <= 0) {
+    s.score += 80
+    s.notice = '老鹰累了,飞回去歇会儿 +' + 80
+    s.stamina = staminaFor(s.level)
+    s.mode = 'retreat'
+    s.modeT = 1.8
+    return
+  }
+  s.mode = 'retreat'
+  s.modeT = 1.2
 }
 
 function grab(s: HenState): void {

@@ -186,7 +186,7 @@ describe('eaglehen 老鹰捉小鸡逻辑', () => {
     expect(s.notice).toContain('母鸡')
   })
 
-  it('人类 bot(扑来时冲到鹰与队尾中间、平时绕圈、±5px 抖动)五关全通且至少剩 1 只小鸡', () => {
+  it('人类 bot(扑来时朝鹰冲、平时绕圈、±5px 抖动)五关全通且至少剩 1 只小鸡', () => {
     for (const seed of [7, 42, 2024, 5, 99, 1234, 8888]) {
       const s = createState(mulberry32(seed))
       const rng = mulberry32(seed ^ 0x66666666)
@@ -200,9 +200,9 @@ describe('eaglehen 老鹰捉小鸡逻辑', () => {
         let tx: number
         let ty: number
         if (s.mode === 'dive') {
-          const tail = s.chicks[s.chicks.length - 1] ?? { x: s.hx, y: s.hy }
-          tx = (s.ax + tail.x) / 2 + (rng() - 0.5) * 10
-          ty = (s.ay + tail.y) / 2 + (rng() - 0.5) * 10
+          // 扑来时朝鹰的方向冲(让母鸡经过鹰身边且面向它,触发途中格挡)。
+          tx = s.hx + (s.ax - s.hx) * 0.6 + (rng() - 0.5) * 10
+          ty = s.hy + (s.ay - s.hy) * 0.6 + (rng() - 0.5) * 10
         } else {
           const a = s.time * 0.8
           tx = cx + Math.cos(a) * 80 + (rng() - 0.5) * 8
