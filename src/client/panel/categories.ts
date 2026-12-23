@@ -23,6 +23,7 @@ export const CATEGORIES: readonly Category[] = [
 /** 游戏 id → 分类 id；未登记的游戏回落到休闲（测试会抓到遗漏）。 */
 const CATEGORY_OF: Readonly<Record<string, string>> = {
   // 解谜
+  lubanlock: 'puzzle',
   ninerings: 'puzzle',
   spiderweb: 'puzzle',
   chameleon: 'puzzle',

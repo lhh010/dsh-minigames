@@ -297,6 +297,7 @@ import { stoneskipGame } from './stoneskip/index.ts'
 import { nineringsGame } from './ninerings/index.ts'
 import { bubblewandGame } from './bubblewand/index.ts'
 import { sugarartGame } from './sugarart/index.ts'
+import { lubanlockGame } from './lubanlock/index.ts'
 import { masyuGame } from './masyu/index.ts'
 import { blackjackGame } from './blackjack/index.ts'
 import { flooditGame } from './floodit/index.ts'
@@ -385,7 +386,7 @@ export function registerBuiltinGames(): void {
     lamplightGame, towerbuildGame, cipherwheelGame,
     gardenpathGame, dolphindiveGame, dominoshuffleGame, cloudseedsGame,
     origamifoldGame, celllifeGame, sonardeductGame, orbitdockGame,
-    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame, atcGame, trainyardGame, blacksmithGame, kiteGame, lighthouseGame, sumoGame, hexmatchGame, jumpRopeGame, climbGame, changeGame, volcanoGame, potteryGame, tightropeGame, shuffleboardGame, balloondriftGame, wreckingGame, barbershopGame, paperplaneGame, carouselGame, weatherfrontGame, fossilGame, bungeeGame, dragonboatGame, sawmillGame, goldfishGame, gondolaGame, nightwatchGame, pogsGame, spinningtopGame, fireflyGame, touhuGame, beaverGame, squirrelGame, hooprollingGame, dumplingGame, chameleonGame, ramenpullGame, salmonrunGame, liondanceGame, spiderwebGame, pickstickGame, stoneskipGame, nineringsGame, bubblewandGame, sugarartGame,
+    fireworksGame, penaltykickGame, bunnybreedGame, loomweaveGame, atcGame, trainyardGame, blacksmithGame, kiteGame, lighthouseGame, sumoGame, hexmatchGame, jumpRopeGame, climbGame, changeGame, volcanoGame, potteryGame, tightropeGame, shuffleboardGame, balloondriftGame, wreckingGame, barbershopGame, paperplaneGame, carouselGame, weatherfrontGame, fossilGame, bungeeGame, dragonboatGame, sawmillGame, goldfishGame, gondolaGame, nightwatchGame, pogsGame, spinningtopGame, fireflyGame, touhuGame, beaverGame, squirrelGame, hooprollingGame, dumplingGame, chameleonGame, ramenpullGame, salmonrunGame, liondanceGame, spiderwebGame, pickstickGame, stoneskipGame, nineringsGame, bubblewandGame, sugarartGame, lubanlockGame,
   ]) {
     if (getGame(game.id) === undefined) registerGame(game)
   }
