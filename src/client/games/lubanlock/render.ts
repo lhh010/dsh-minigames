@@ -146,28 +146,49 @@ function drawBar(ctx: CanvasRenderingContext2D, state: LockState, b: Bar, view: 
   ctx.fillStyle = '#1b1b26'
   ctx.fillText(String(b.id + 1), r.x + dx + dz + r.w / 2, r.y + dy + dz + r.h / 2)
   ctx.textBaseline = 'alphabetic'
-  // 轴向箭头(可推时)。
-  if (!b.out && legal) {
-    ctx.fillStyle = isHint ? THEME.gold : '#7dcfff'
-    const cx = r.x + r.w / 2 + dx + dz
-    const cy = r.y + r.h / 2 + dy + dz
-    ctx.beginPath()
-    if (b.axis === 'x') {
-      ctx.moveTo(cx + 60, cy)
-      ctx.lineTo(cx + 48, cy - 7)
-      ctx.lineTo(cx + 48, cy + 7)
-    } else if (b.axis === 'y') {
-      ctx.moveTo(cx, cy - 60)
-      ctx.lineTo(cx - 7, cy - 48)
-      ctx.lineTo(cx + 7, cy - 48)
+ // 轴向箭头(可推时)。
+ if (!b.out && legal) {
+   ctx.fillStyle = isHint ? THEME.gold : '#7dcfff'
+    const x0 = r.x + dx + dz
+    const y0 = r.y + dy + dz
+    const cx = x0 + r.w / 2
+    const cy = y0 + r.h / 2
+    if (b.axis === 'z') {
+      // z 轴垂直于纸面:画同心圆圈(⊥ 符号)表示「朝外推出」,不能用平面箭头。
+      ctx.lineWidth = 2
+      ctx.strokeStyle = isHint ? THEME.gold : '#7dcfff'
+      ctx.beginPath()
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.lineWidth = 1
     } else {
-      ctx.moveTo(cx + 40, cy - 40)
-      ctx.lineTo(cx + 28, cy - 38)
-      ctx.lineTo(cx + 38, cy - 28)
+      // x/y 轴:箭头画在木条两端的外侧(半长 + 14),指向外——表示沿轴可推出。
+      const gap = 14
+      const len = 12
+      const half = 6
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        if (b.axis === 'x') {
+          const tip = cx + side * (r.w / 2 + gap + len)
+          const base = cx + side * (r.w / 2 + gap)
+          ctx.moveTo(tip, cy)
+          ctx.lineTo(base, cy - half)
+          ctx.lineTo(base, cy + half)
+        } else {
+          const tip = cy + side * (r.h / 2 + gap + len)
+          const base = cy + side * (r.h / 2 + gap)
+          ctx.moveTo(cx, tip)
+          ctx.lineTo(cx - half, base)
+          ctx.lineTo(cx + half, base)
+        }
+        ctx.closePath()
+        ctx.fill()
+      }
     }
-    ctx.closePath()
-    ctx.fill()
-  }
+ }
   ctx.globalAlpha = 1
 }
 
