@@ -57,7 +57,8 @@ function drawHud(ctx: CanvasRenderingContext2D, state: BubbleState): void {
   drawCard(ctx, HUD_RECT, 8)
   const y = HUD_RECT.y + 22
   hudPair(ctx, 28, y, '关卡', String(state.level + 1) + '/' + String(LEVEL_COUNT), 'left', accent(5))
-  hudPair(ctx, 150, y, '本关', state.score + '/' + state.target, 'left', state.score >= state.target ? THEME.good : THEME.text)
+  const local = state.score - state.levelStartScore
+  hudPair(ctx, 150, y, '本关', local + '/' + state.target, 'left', local >= state.target ? THEME.good : THEME.text)
   // 风向。
   ctx.font = '600 12px system-ui, sans-serif'
   ctx.textAlign = 'left'

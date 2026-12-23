@@ -56,7 +56,8 @@ function drawHud(ctx: CanvasRenderingContext2D, state: BagState): void {
   const y = HUD_RECT.y + 22
   hudPair(ctx, 28, y, '关卡', String(state.level + 1) + '/' + String(LEVEL_COUNT), 'left', accent(5))
   hudPair(ctx, 150, y, '命', String(state.lives) + '/' + MAX_LIVES, 'left', state.lives <= 1 ? THEME.bad : THEME.text)
-  hudPair(ctx, 250, y, '本关', state.score + '/' + state.target, 'left', state.score >= state.target ? THEME.good : THEME.text)
+  const local = state.score - state.levelStartScore
+  hudPair(ctx, 250, y, '本关', local + '/' + state.target, 'left', local >= state.target ? THEME.good : THEME.text)
   hudPair(ctx, HUD_RECT.x + HUD_RECT.w - 12, y, '得分', String(Math.round(state.score)), 'right', THEME.gold)
 }
 
