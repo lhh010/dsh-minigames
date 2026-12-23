@@ -14,6 +14,7 @@ import { helpButtonHit, renderHoopRolling } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 失败 / 通关遮罩出现后的防误触延迟（毫秒）。 */
 const RESTART_DELAY = 400
@@ -40,7 +41,9 @@ function createHoopRollingGame(host: HTMLElement, options?: MiniGameMountOptions
   const ctx = fit.ctx
 
   let state: HoopRollingState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let overSince = 0
+    resetInterlude(interlude, state.level)
   let lastScore = -1
 
   /** 仅在得分变化时通知面板。 */
@@ -140,13 +143,15 @@ function createHoopRollingGame(host: HTMLElement, options?: MiniGameMountOptions
   const loop = createFrameLoop((frame) => {
     try {
       if (!state.paused && !state.helpOpen && readPhase(state) === 'playing') {
-        step(state, frame.dt)
+        const showing = tickInterlude(interlude, state.level, frame.dt)
+        if (!showing) step(state, frame.dt)
         if (readPhase(state) !== 'playing' && overSince === 0) {
           overSince = performance.now()
           reportScore()
         }
       }
       if (frame.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         renderHoopRolling(ctx, state)
       }
     } catch {

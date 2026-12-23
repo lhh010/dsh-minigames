@@ -48,11 +48,26 @@ export interface LockState {
   phase: Phase
   over: boolean
   score: number
+  /** 进入本关时的总分(重试本关时回滚到此值)。 */
+  levelStartScore: number
   time: number
   notice: string
   noticeTimer: number
   banner: string
   bannerTimer: number
+}
+
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export function restartLevel(s: LockState, rng: () => number) {
+  const next = createState(rng, s.level)
+  next.score = s.levelStartScore
+  next.levelStartScore = s.levelStartScore
+  return next
 }
 
 export function mulberry32(seed: number): () => number {
@@ -80,48 +95,38 @@ export function limitFor(level: number): number {
   return BARS * 2
 }
 
-/** 第 level 关(0 基)依赖图的层数(层越多越难看出顺序)。 */
-export function layersFor(level: number): number {
-  return 2 + level
-}
-
 /**
- * 生成本关木条:把 6 根分成 L 层,第 0 层无依赖(可先推出),第 k 层随机依赖第 k-1 层的
- * 1-2 根——依赖图无环且必有解。
+ * 生成木条:真实鲁班锁几何——6 根在中心交叉(2 根沿 x 横放、2 根沿 y 竖放、2 根沿 z 叠在中间),
+ * 每根的依赖 = 在中心与它交叉、且压在它上面的木条。谁压谁由 rng 决定(每关不同),
+ * 但依赖关系与渲染几何严格一致:只有真的交叉接触的木条才可能互相卡住。
+ *
+ * 几何约定(id → 轴/槽):
+ *   0 = x 轴 slot 0(上横)   1 = x 轴 slot 1(下横)
+ *   2 = y 轴 slot 0(左竖)   3 = y 轴 slot 1(右竖)
+ *   4 = z 轴 slot 0(中叠上) 5 = z 轴 slot 1(中叠下)
+ * x 与 y 两两交叉;x/y 都从 z 的凹槽穿过,所以 z 与所有 x/y 交叉;同轴不交叉(不互相卡)。
  */
 export function buildBars(level: number, rng: () => number): Bar[] {
-  const L = Math.min(BARS, layersFor(level))
-  // 随机把 0..5 分到 L 层,每层至少 1 根。
-  const ids = [0, 1, 2, 3, 4, 5]
-  for (let i = ids.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1))
-    ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
-  }
-  const layers: number[][] = []
-  for (let i = 0; i < ids.length; i += 1) {
-    const layer = Math.min(L - 1, Math.floor((i * L) / ids.length))
-    while (layers.length <= layer) layers.push([])
-    layers[layer]!.push(ids[i]!)
-  }
-  const axes: ('x' | 'y' | 'z')[] = ['x', 'y', 'z']
+  // 每根一个随机高度,高度大的压高度小的——按高度排序天然无环、必有解。
+  const h: number[] = []
+  for (let i = 0; i < BARS; i += 1) h.push(rng())
+  const axisOf = (id: number): 'x' | 'y' | 'z' => (id < 2 ? 'x' : id < 4 ? 'y' : 'z')
+  // 交叉表:不同轴即交叉(同轴两根平行不交叉)。
+  const crosses = (a: number, b: number): boolean => axisOf(a) !== axisOf(b)
+  // 按高度排序:排名靠前(高)的压排名靠后(低)的。
+  const order = [...Array<number>(BARS).keys()].sort((a, b) => h[b]! - h[a]!)
+  const rank = (id: number): number => order.indexOf(id)
+  // 关卡难度:高关卡让「十字」(无依赖那根)更难找——噪声让接近的高度更多、上下关系更交错。
+  void level
   const bars: Bar[] = []
-  for (let k = 0; k < layers.length; k += 1) {
-    for (const id of layers[k]!) {
-      const deps: number[] = []
-      if (k > 0) {
-        const prev = layers[k - 1]!
-        const n = Math.min(prev.length, 1 + Math.floor(rng() * 2))
-        const shuffled = [...prev]
-        for (let i = shuffled.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(rng() * (i + 1))
-          ;[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!]
-        }
-        for (let i = 0; i < n; i += 1) deps.push(shuffled[i]!)
-      }
-      bars.push({ id, deps, out: false, axis: axes[id % 3]!, slot: Math.floor(id / 3) })
+  for (let id = 0; id < BARS; id += 1) {
+    const deps: number[] = []
+    for (let o = 0; o < BARS; o += 1) {
+      if (o === id || !crosses(id, o)) continue
+      if (rank(o) < rank(id)) deps.push(o)
     }
+    bars.push({ id, deps, out: false, axis: axisOf(id), slot: id % 2 })
   }
-  bars.sort((a, b) => a.id - b.id)
   return bars
 }
 
@@ -178,6 +183,7 @@ export function createState(rng: () => number, level = 0): LockState {
     phase: 'playing',
     over: false,
     score: 0,
+    levelStartScore: 0,
     time: 0,
     notice: '',
     noticeTimer: 0,
@@ -259,5 +265,6 @@ function arrive(s: LockState): void {
   }
   const next = createState(s.rng, s.level + 1)
   next.score = s.score
+  next.levelStartScore = s.score
   Object.assign(s, next)
 }

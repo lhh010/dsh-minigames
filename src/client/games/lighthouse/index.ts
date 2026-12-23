@@ -10,7 +10,8 @@ import { LIGHTHOUSE, VIEW_H, VIEW_W, createState, step, type LighthouseInput, ty
 import { HELP_RECT, renderLighthouse } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
-import { createFrameLoop } from '../frame-scheduler.ts'
+ import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 终局后多久才接受重开（防误点）。 */
 const RESTART_DELAY = 400
@@ -36,7 +37,8 @@ function createLighthouseGame(host: HTMLElement, options?: MiniGameMountOptions)
   }
 
   let round = 0
-  let state: LighthouseState = createState((Date.now() ^ 0x1f2e3d) >>> 0)
+ let state: LighthouseState = createState((Date.now() ^ 0x1f2e3d) >>> 0)
+  const interlude = createInterlude()
   let overSince = 0
   let lastScore = -1
   const input: LighthouseInput = { left: false, right: false, targetAngle: null }
@@ -106,15 +108,17 @@ function createLighthouseGame(host: HTMLElement, options?: MiniGameMountOptions)
   }
 
   const frame = (f: FrameInfo): void => {
-    try {
-      step(state, f.dt, input)
+     try {
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing) step(state, f.dt, input)
       input.targetAngle = null
       reportScore()
       if (state.over && overSince === 0) {
         overSince = performance.now()
         reportScore()
       }
-      if (f.render) render()
+       if (f.render) render()
+        if (f.render) drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
     } catch (err) {
       // 吞掉单帧模拟/绘制异常，保住 rAF 循环：上一帧画面仍留在画布上，
       // 下一帧大概率恢复；此处无法安全继续处理该帧的其余工作。

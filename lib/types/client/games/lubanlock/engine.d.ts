@@ -44,23 +44,37 @@ export interface LockState {
     phase: Phase;
     over: boolean;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     time: number;
     notice: string;
     noticeTimer: number;
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: LockState, rng: () => number): LockState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: LockState): Phase;
 /** 第 level 关(0 基)提示次数。 */
 export declare function hintsFor(level: number): number;
 /** 第 level 关(0 基)步数上限。 */
 export declare function limitFor(level: number): number;
-/** 第 level 关(0 基)依赖图的层数(层越多越难看出顺序)。 */
-export declare function layersFor(level: number): number;
 /**
- * 生成本关木条:把 6 根分成 L 层,第 0 层无依赖(可先推出),第 k 层随机依赖第 k-1 层的
- * 1-2 根——依赖图无环且必有解。
+ * 生成木条:真实鲁班锁几何——6 根在中心交叉(2 根沿 x 横放、2 根沿 y 竖放、2 根沿 z 叠在中间),
+ * 每根的依赖 = 在中心与它交叉、且压在它上面的木条。谁压谁由 rng 决定(每关不同),
+ * 但依赖关系与渲染几何严格一致:只有真的交叉接触的木条才可能互相卡住。
+ *
+ * 几何约定(id → 轴/槽):
+ *   0 = x 轴 slot 0(上横)   1 = x 轴 slot 1(下横)
+ *   2 = y 轴 slot 0(左竖)   3 = y 轴 slot 1(右竖)
+ *   4 = z 轴 slot 0(中叠上) 5 = z 轴 slot 1(中叠下)
+ * x 与 y 两两交叉;x/y 都从 z 的凹槽穿过,所以 z 与所有 x/y 交叉;同轴不交叉(不互相卡)。
  */
 export declare function buildBars(level: number, rng: () => number): Bar[];
 /** 第 k 根此刻能否推出(所有依赖都已推出)。 */

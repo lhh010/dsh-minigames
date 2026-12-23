@@ -28,12 +28,21 @@ export interface RingState {
     phase: Phase;
     over: boolean;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     time: number;
     notice: string;
     noticeTimer: number;
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: RingState, rng: () => number): RingState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: RingState): Phase;
 /** 第 level 关(0 基)环数:3,4,5,6,7(5/10/21/42/85 步)。9 环 341 步对人太苦,不进关卡。 */

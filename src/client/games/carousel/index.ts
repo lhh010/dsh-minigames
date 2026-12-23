@@ -22,6 +22,7 @@ import { HELP_RECT, renderCarousel } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, createParticles } from '../theme.ts'
 
 /** 终局画面接受重开前的防误触等待毫秒数。 */
@@ -50,6 +51,8 @@ function createCarouselGame(host: HTMLElement, options?: MiniGameMountOptions): 
   let run = 0
   let state: CarouselState = createState(mulberry32(makeSeed(run)))
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const particles = createParticles()
 
@@ -171,7 +174,8 @@ function createCarouselGame(host: HTMLElement, options?: MiniGameMountOptions): 
 
   const loop = createFrameLoop((f) => {
     try {
-      step(state, f.dt)
+      const showing = tickInterlude(interlude, state.level, f.dt)
+      if (!showing) step(state, f.dt)
       for (let i = 0; i < state.events.length; i += 1) {
         const ev = state.events[i]!
         if (ev.type === 'hit') {
@@ -190,6 +194,7 @@ function createCarouselGame(host: HTMLElement, options?: MiniGameMountOptions): 
       }
       reportScore()
       if (f.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         renderCarousel(ctx, state, performance.now(), particles, f.dt * 1000)
       }
     } catch {

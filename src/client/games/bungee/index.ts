@@ -17,6 +17,7 @@ import { HELP_RECT, renderBungee } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, accent, createParticles } from '../theme.ts'
 
 /** 结束画面防误触等待毫秒数。 */
@@ -45,6 +46,8 @@ function createBungeeGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
   let run = 0
   let state: BungeeState = createState(mulberry32(makeSeed(run)))
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const particles = createParticles()
 
@@ -201,7 +204,8 @@ function createBungeeGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
     // 帧回调整体 try-catch：异常只吞单帧、不断 rAF 链（黑屏防线）。
     try {
       if (!state.helpOpen) {
-        step(state, f.dt)
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing) step(state, f.dt)
         emitParticles()
       }
       if (state.over && overSince === 0) {
@@ -209,7 +213,10 @@ function createBungeeGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
         reportScore()
       }
       reportScore()
-      if (f.render) renderBungee(ctx, state, performance.now(), particles, f.dt * 1000)
+      if (f.render) {
+    renderBungee(ctx, state, performance.now(), particles, f.dt * 1000)
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+  }
     } catch {
       // 吞掉单帧模拟或绘制异常，下一帧继续调度。
     }

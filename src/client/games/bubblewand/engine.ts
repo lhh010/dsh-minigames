@@ -83,6 +83,8 @@ export interface BubbleState {
   limit: number
   target: number
   score: number
+  /** 进入本关时的总分(重试本关时回滚到此值)。 */
+  levelStartScore: number
   level: number
   phase: Phase
   over: boolean
@@ -92,6 +94,19 @@ export interface BubbleState {
   noticeTimer: number
   banner: string
   bannerTimer: number
+}
+
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export function restartLevel(s: BubbleState, rng: () => number) {
+  const next = createState(rng, s.level)
+  next.score = s.levelStartScore
+  next.levelStartScore = s.levelStartScore
+  return next
 }
 
 export function mulberry32(seed: number): () => number {
@@ -116,7 +131,9 @@ export function timeLimitFor(level: number): number {
 
 /** 第 level 关(0 基)目标分。 */
 export function targetFor(level: number): number {
-  return 60 + 30 * level
+  // 实测每关(60→44 秒)bot 真实能拿 70-82 分;目标定在其 70-90%。最后一关时限最短且荆棘最多,
+  // 目标略回落让通关曲线松一口气(休闲游戏惯例)。
+  return [45, 50, 55, 58, 55][level] ?? 55
 }
 
 /** 第 level 关(0 基)荆棘数。 */
@@ -126,7 +143,8 @@ export function thornsFor(level: number): number {
 
 /** 第 level 关(0 基)风绝对值上限。 */
 export function windMaxFor(level: number): number {
-  return 0.3 + 0.15 * level
+  // 实测 0.9 时横飘 119/s,泡泡飞 1.2 秒偏 140px 完全瞄不准;封顶 0.6。
+  return 0.3 + 0.075 * level
 }
 
 /** 生成本关布局:目标圈(3 个,右侧)与荆棘。 */
@@ -135,7 +153,8 @@ export function buildLayout(level: number, rng: () => number): { rings: Ring[]; 
   const ry = [120, 200, 260]
   for (let i = 0; i < 3; i += 1) {
     const r = 14 + Math.floor(rng() * 3) * 6
-    rings.push({ x: 520 + rng() * 60, y: ry[i]!, r, bonus: r <= 16 ? 2 : r <= 22 ? 1.5 : 1, hit: false })
+    // x 范围 500-550:泡泡最大射程约 570,再靠右的圈在射程边缘(实测 L4 x=578 的圈够不着)。
+    rings.push({ x: 500 + rng() * 50, y: ry[i]!, r, bonus: r <= 16 ? 2 : r <= 22 ? 1.5 : 1, hit: false })
   }
  const thorns: Thorn[] = []
   // 荆棘:第 3 关起在场地中部随机放几株(非屏障),玩家绕开即可。
@@ -155,15 +174,26 @@ export function buildLayout(level: number, rng: () => number): { rings: Ring[]; 
         const el = Math.max(1, Math.hypot(ex, ey))
        const dist = Math.abs(ex * (y - WAND_Y) - ey * (x - WAND_X)) / el
         // 碰撞盒是矩形(半宽 r+4、半高 h+r),走廊宽度按最大泡泡半径算。
-        return dist < h * 0.5 + R_MAX * 0.5 + 8
-      })
+        return dist < corridorHalf(h)
+     })
       if (!blocks) {
         thorns.push({ x, y, h })
         break
       }
     }
  }
-  return { rings, thorns }
+ return { rings, thorns }
+}
+
+/**
+ * 荆棘周围需要留空的走廊半宽:泡泡最大半径 + 荆棘半高 + 余量。
+ * 布局生成与 bot 选圈共用此函数,保证「布局认为可走」= 「实际能飞过」。
+ * @param thornH - 荆棘半高。
+ * @returns 走廊半宽(逻辑单位)。
+ */
+export function corridorHalf(thornH: number): number {
+  // 额外 +20:泡泡飞行中受浮力会偏离瞄准直线约 10-20px,走廊要留出这个余量。
+  return thornH * 0.5 + R_MAX * 0.5 + 28
 }
 
 export function createState(rng: () => number, level = 0): BubbleState {
@@ -180,6 +210,7 @@ export function createState(rng: () => number, level = 0): BubbleState {
     limit: timeLimitFor(level),
     target: targetFor(level),
     score: 0,
+    levelStartScore: 0,
     level,
     phase: 'playing',
     over: false,
@@ -296,7 +327,7 @@ export function step(s: BubbleState, dt: number): void {
   }
   s.bubbles = s.bubbles.filter((b) => b.alive)
   // 过关 / 时限。
-  if (s.score >= s.target) {
+  if (s.score - s.levelStartScore >= s.target) {
     arrive(s)
     return
   }
@@ -316,5 +347,6 @@ function arrive(s: BubbleState): void {
   }
   const next = createState(s.rng, s.level + 1)
   next.score = s.score
+  next.levelStartScore = s.score
   Object.assign(s, next)
 }

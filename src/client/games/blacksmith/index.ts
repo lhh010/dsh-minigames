@@ -10,7 +10,8 @@ import { HELP_RECT, renderBlacksmith } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createParticles } from '../theme.ts'
-import { createFrameLoop } from '../frame-scheduler.ts'
+ import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 终局后接受重开点击的延迟 ms。 */
 const RESTART_DELAY = 600
@@ -27,7 +28,8 @@ function createBlacksmithGame(host: HTMLElement, options?: MiniGameMountOptions)
   const ctx = fit.ctx
 
   const seed = (Date.now() & 0xffffffff) >>> 0
-  let state: BlacksmithState = createState(mulberry32(seed))
+   let state: BlacksmithState = createState(mulberry32(seed))
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let overSince = 0
@@ -119,15 +121,17 @@ function createBlacksmithGame(host: HTMLElement, options?: MiniGameMountOptions)
 
   const loop = createFrameLoop((frame) => {
     try {
-      const dt = Math.min(MAX_STEP_S, frame.dt)
-      if (!paused && !helpOpen) step(state, dt, pointerZone)
+       const dt = Math.min(MAX_STEP_S, frame.dt)
+        const showing = tickInterlude(interlude, state.level, dt)
+        if (!showing && !paused && !helpOpen) step(state, dt, pointerZone)
       if (state.phase === 'over' || state.phase === 'won') {
         if (overSince === 0) overSince = performance.now()
         reportScore()
       }
       reportScore()
       if (frame.render) {
-        renderBlacksmith(ctx, state, VIEW_W, VIEW_H, performance.now(), { helpOpen, paused })
+         renderBlacksmith(ctx, state, VIEW_W, VIEW_H, performance.now(), { helpOpen, paused })
+          drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         if (!helpOpen && !paused) particles.tick(ctx, frame.wallMs)
       }
     } catch (err) {

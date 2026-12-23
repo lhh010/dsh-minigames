@@ -51,6 +51,8 @@ export interface LionState {
     phase: Phase;
     over: boolean;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     /** 本关已采生菜数。 */
     picked: number;
     notice: string;
@@ -58,6 +60,13 @@ export interface LionState {
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: LionState, rng: () => number): LionState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: LionState): Phase;
 /** 生成第 level 关的桩列:高度起伏、缺口不连续且不在首尾、高处生菜。 */

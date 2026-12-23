@@ -24,6 +24,7 @@ import { helpButtonHit, renderGondola, stationHit } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 结算遮罩出现后的防误触延迟（毫秒）。 */
 const RESTART_DELAY = 400
@@ -51,9 +52,11 @@ function createGondolaGame(host: HTMLElement, options?: MiniGameMountOptions): M
   const ctx = fit.ctx
 
   let state: GondolaState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let overSince = 0
+    resetInterlude(interlude, state.level)
   let lastScore = -1
 
   /** 仅在得分变化时通知面板。 */
@@ -83,13 +86,17 @@ function createGondolaGame(host: HTMLElement, options?: MiniGameMountOptions): M
       state.paused = paused
       state.helpOpen = helpOpen
       if (!paused && !helpOpen && state.phase === 'playing') {
-        step(state, frame.dt)
+        const showing = tickInterlude(interlude, state.level, frame.dt)
+        if (!showing) step(state, frame.dt)
         if (state.over && overSince === 0) {
           overSince = performance.now()
         }
         reportScore()
       }
-      if (frame.render) renderGondola(ctx, state)
+      if (frame.render) {
+    renderGondola(ctx, state)
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+  }
     } catch {
       // 吞掉单帧推进/渲染异常，下一帧重试，避免整局黑屏。
     }

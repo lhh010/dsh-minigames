@@ -52,6 +52,8 @@ export interface SugarState {
   phase: Phase
   over: boolean
   score: number
+  /** 进入本关时的总分(重试本关时回滚到此值)。 */
+  levelStartScore: number
   /** 最近一次浇出的糖丝粗细(0 细 .. 1 粗,渲染用)。 */
   thick: number
   /** 是否刚断丝(闪红)。 */
@@ -60,6 +62,19 @@ export interface SugarState {
   noticeTimer: number
   banner: string
   bannerTimer: number
+}
+
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export function restartLevel(s: SugarState, rng: () => number) {
+  const next = createState(rng, s.level)
+  next.score = s.levelStartScore
+  next.levelStartScore = s.levelStartScore
+  return next
 }
 
 export function mulberry32(seed: number): () => number {
@@ -135,6 +150,7 @@ export function createState(rng: () => number, level = 0): SugarState {
     phase: 'playing',
     over: false,
     score: 0,
+    levelStartScore: 0,
     thick: 0.5,
     justBroke: 0,
     notice: '',
@@ -255,5 +271,6 @@ function arrive(s: SugarState): void {
   }
   const next = createState(s.rng, s.level + 1)
   next.score = s.score
+  next.levelStartScore = s.score
   Object.assign(s, next)
 }

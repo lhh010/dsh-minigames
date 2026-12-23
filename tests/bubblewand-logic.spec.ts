@@ -8,8 +8,9 @@ import {
   VIEW_W,
   WAND_X,
   WAND_Y,
-  buildLayout,
-  createState,
+ buildLayout,
+  corridorHalf,
+ createState,
   mulberry32,
   readPhase,
   release,
@@ -52,7 +53,8 @@ function pathClear(s: BubbleState, tx: number, ty: number): boolean {
   const len = Math.max(1, Math.hypot(dx, dy))
   for (const t of s.thorns) {
     const d = Math.abs(dx * (WAND_Y - t.y) - dy * (WAND_X - t.x)) / len
-    if (d < t.h * 0.5 + 14) return false
+   if (d < t.h * 0.5 + 14) return false
+    if (d < corridorHalf(t.h)) return false
   }
   return true
 }
@@ -75,12 +77,12 @@ describe('bubblewand 吹泡泡逻辑', () => {
     expect(s.target).toBe(targetFor(0))
   })
 
-  it('难度递进:荆棘更多、风更乱、目标更高、时限更短', () => {
-    for (let i = 1; i < LEVEL_COUNT; i += 1) {
-      expect(thornsFor(i)).toBeGreaterThanOrEqual(thornsFor(i - 1))
-      expect(windMaxFor(i)).toBeGreaterThan(windMaxFor(i - 1))
-      expect(targetFor(i)).toBeGreaterThan(targetFor(i - 1))
-      expect(timeLimitFor(i)).toBeLessThan(timeLimitFor(i - 1))
+  it('难度递进:荆棘更多、风更乱、时限更短;目标前四关递增(末关略回落)', () => {
+   for (let i = 1; i < LEVEL_COUNT; i += 1) {
+     expect(thornsFor(i)).toBeGreaterThanOrEqual(thornsFor(i - 1))
+     expect(windMaxFor(i)).toBeGreaterThan(windMaxFor(i - 1))
+      if (i < LEVEL_COUNT - 1) expect(targetFor(i)).toBeGreaterThan(targetFor(i - 1))
+     expect(timeLimitFor(i)).toBeLessThan(timeLimitFor(i - 1))
     }
   })
 
@@ -89,7 +91,9 @@ describe('bubblewand 吹泡泡逻辑', () => {
       const { rings } = buildLayout(lv, mulberry32(lv + 1))
       expect(rings).toHaveLength(3)
       for (const r of rings) {
-        expect(r.x).toBeGreaterThanOrEqual(520)
+      expect(r.x).toBeGreaterThanOrEqual(500)
+       expect(r.x).toBeGreaterThanOrEqual(500)
+        expect(r.x).toBeGreaterThanOrEqual(500)
         expect([14, 20, 26]).toContain(r.r)
       }
     }
@@ -232,7 +236,7 @@ describe('bubblewand 吹泡泡逻辑', () => {
       while (!s.over && guard < 60 * 600) {
         guard += 1
         if (delay === 0) {
-          const rg = s.rings.filter((r) => !r.hit && pathClear(s, r.x, r.y))[0] ?? s.rings.filter((r) => !r.hit)[0]
+          const rg = [...s.rings].filter((r) => !r.hit && pathClear(s, r.x, r.y)).sort((a, b) => b.r - a.r)[0] ?? [...s.rings].filter((r) => !r.hit).sort((a, b) => b.r - a.r)[0]
           // 预判风:泡泡飞约 1.2 秒到圈,风把它吹偏 wind × 1.2 × 132,反向修正瞄准。
           const lead = s.wind * 1.2 * 132
           const tx = (rg?.x ?? 400) - lead + (rng() - 0.5) * 16
@@ -242,7 +246,7 @@ describe('bubblewand 吹泡泡逻辑', () => {
         } else if (delay > 0) {
           delay -= 1
         } else if (s.blowing !== null) {
-          const rg = s.rings.filter((r) => !r.hit && pathClear(s, r.x, r.y))[0] ?? s.rings.filter((r) => !r.hit)[0]
+          const rg = [...s.rings].filter((r) => !r.hit && pathClear(s, r.x, r.y)).sort((a, b) => b.r - a.r)[0] ?? [...s.rings].filter((r) => !r.hit).sort((a, b) => b.r - a.r)[0]
           if (s.blowing.r >= Math.min((rg?.r ?? 24) - 2, 24)) delay = Math.floor(rng() * 4)
         } else if (s.bubbles.length < 2) {
           startBlow(s)

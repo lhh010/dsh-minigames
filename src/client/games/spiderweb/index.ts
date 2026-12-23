@@ -8,6 +8,7 @@ import { helpButtonHit, hitTest, renderWeb, type WebView } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 const RESTART_DELAY = 400
 
@@ -51,6 +52,7 @@ function createWebGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
   const reset = (): void => {
     state = createState(mulberry32(nextSeed()))
     overSince = 0
+    resetInterlude(interlude, state.level)
     reportScore()
     renderNow()
   }
@@ -124,15 +126,21 @@ function createWebGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
     }
   }
 
+  const interlude = createInterlude()
+
   const loop = createFrameLoop((f) => {
     try {
       view.clockMs += f.dt * 1000
-      if (state.phase === 'playing' && !view.paused && !view.helpOpen) {
+      const showing = tickInterlude(interlude, state.level, f.dt)
+      if (!showing && state.phase === 'playing' && !view.paused && !view.helpOpen) {
         step(state, f.dt)
         reportScore()
         if (state.phase !== 'playing' && overSince === 0) overSince = performance.now()
       }
-      if (f.render) renderNow()
+      if (f.render) {
+        renderNow()
+        drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+      }
     } catch {
       // 吞掉单帧推进/渲染异常,下一帧重试,避免整局黑屏。
     }

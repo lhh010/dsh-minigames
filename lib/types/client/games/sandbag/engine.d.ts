@@ -58,6 +58,8 @@ export interface BagState {
     limit: number;
     target: number;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     level: number;
     phase: Phase;
     over: boolean;
@@ -70,6 +72,13 @@ export interface BagState {
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: BagState, rng: () => number): BagState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: BagState): Phase;
 /** 第 level 关(0 基)两次扔包间隔(秒)。 */

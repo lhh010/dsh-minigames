@@ -3,11 +3,12 @@
  * H 或右上角「说明」开关帮助。挂载后立即渲染一帧,帧回调整体由 try-catch 包裹。
  */
 import type { MiniGameDefinition, MiniGameInstance, MiniGameMountOptions } from '../types.ts'
-import { createState, mulberry32, startPour, step, stopPour, VIEW_H, VIEW_W, type SugarState } from './engine.ts'
+import { createState, mulberry32, startPour, step, stopPour, VIEW_H, VIEW_W, type SugarState, restartLevel } from './engine.ts'
 import { helpButtonHit, renderSugar, type SugarView } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 const RESTART_DELAY = 400
 
@@ -34,6 +35,8 @@ function createSugarGame(host: HTMLElement, options?: MiniGameMountOptions): Min
 
   let state: SugarState = createState(mulberry32(nextSeed()))
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const view: SugarView = { paused: false, helpOpen: false, clockMs: 0 }
   let mouseX: number | null = null
@@ -51,7 +54,8 @@ function createSugarGame(host: HTMLElement, options?: MiniGameMountOptions): Min
   }
 
   const reset = (): void => {
-    state = createState(mulberry32(nextSeed()))
+    state = restartLevel(state, mulberry32(nextSeed()))
+    lastScore = -1
     overSince = 0
     reportScore()
     renderNow()
@@ -157,11 +161,15 @@ function createSugarGame(host: HTMLElement, options?: MiniGameMountOptions): Min
     try {
       view.clockMs += f.dt * 1000
       if (state.phase === 'playing' && !view.paused && !view.helpOpen) {
-        step(state, f.dt, mouseX ?? undefined, mouseY ?? undefined)
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing) step(state, f.dt, mouseX ?? undefined, mouseY ?? undefined)
         reportScore()
         if (state.phase !== 'playing' && overSince === 0) overSince = performance.now()
       }
-      if (f.render) renderNow()
+      if (f.render) {
+    renderNow()
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+  }
     } catch {
       // 吞掉单帧推进/渲染异常,下一帧重试,避免整局黑屏。
     }

@@ -14,6 +14,7 @@ import { helpButtonHit, renderChameleon } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 失败 / 通关遮罩出现后的防误触延迟（毫秒）。 */
 const RESTART_DELAY = 400
@@ -61,7 +62,9 @@ function createChameleonGame(host: HTMLElement, options?: MiniGameMountOptions):
   const ctx = fit.ctx
 
   let state: ChameleonState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let overSince = 0
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const held = new Set<Dir>()
 
@@ -165,7 +168,8 @@ function createChameleonGame(host: HTMLElement, options?: MiniGameMountOptions):
       if (!state.paused && !state.helpOpen && readPhase(state) === 'playing') {
         // 先爬行再推进：老鹰与虫子的本帧判断基于移动后的位置。
         for (const dir of held) move(state, dir, frame.dt)
-        step(state, frame.dt)
+        const showing = tickInterlude(interlude, state.level, frame.dt)
+        if (!showing) step(state, frame.dt)
         if (readPhase(state) !== 'playing' && overSince === 0) {
           overSince = performance.now()
           held.clear()
@@ -173,6 +177,7 @@ function createChameleonGame(host: HTMLElement, options?: MiniGameMountOptions):
         }
       }
       if (frame.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         renderChameleon(ctx, state)
       }
     } catch {

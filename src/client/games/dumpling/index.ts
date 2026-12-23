@@ -24,6 +24,7 @@ import { boardHit, helpButtonHit, renderDumpling, trackHit, type DumplingView } 
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 结束画面出现后的防误触延迟(毫秒)。 */
 const RESTART_DELAY = 400
@@ -73,6 +74,7 @@ function createDumplingGame(host: HTMLElement, options?: MiniGameMountOptions): 
   const reset = (): void => {
     state = createState(mulberry32(nextSeed()))
     overSince = 0
+    resetInterlude(interlude, state.level)
     reportScore()
     renderNow()
   }
@@ -167,15 +169,22 @@ function createDumplingGame(host: HTMLElement, options?: MiniGameMountOptions): 
     }
   }
 
+  const interlude = createInterlude()
+
   const loop = createFrameLoop((f) => {
     try {
       view.clockMs += f.dt * 1000
       if (!frozen()) {
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing)
         step(state, f.dt)
         reportScore()
         if (state.phase !== 'playing' && overSince === 0) overSince = performance.now()
       }
-      if (f.render) renderNow()
+      if (f.render) {
+        renderNow()
+        drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+      }
     } catch {
       // 吞掉单帧推进/渲染异常,下一帧重试,避免整局黑屏。
     }

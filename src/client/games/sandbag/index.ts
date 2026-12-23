@@ -3,11 +3,12 @@
  * H 或右上角「说明」开关帮助。挂载后立即渲染一帧,帧回调整体由 try-catch 包裹。
  */
 import type { MiniGameDefinition, MiniGameInstance, MiniGameMountOptions } from '../types.ts'
-import { createState, hop, mulberry32, pickAndThrow, step, VIEW_H, VIEW_W, type BagState } from './engine.ts'
+import { createState, hop, mulberry32, pickAndThrow, step, VIEW_H, VIEW_W, type BagState, restartLevel } from './engine.ts'
 import { helpButtonHit, renderBag, type BagView } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 const RESTART_DELAY = 400
 
@@ -49,8 +50,10 @@ function createBagGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
   }
 
   const reset = (): void => {
-    state = createState(mulberry32(nextSeed()))
+    state = restartLevel(state, mulberry32(nextSeed()))
+    lastScore = -1
     overSince = 0
+    resetInterlude(interlude, state.level)
     reportScore()
     renderNow()
   }
@@ -145,15 +148,21 @@ function createBagGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
     }
   }
 
+  const interlude = createInterlude()
+
   const loop = createFrameLoop((f) => {
     try {
       view.clockMs += f.dt * 1000
-      if (state.phase === 'playing' && !view.paused && !view.helpOpen) {
+      const showing = tickInterlude(interlude, state.level, f.dt)
+      if (!showing && state.phase === 'playing' && !view.paused && !view.helpOpen) {
         step(state, f.dt)
         reportScore()
         if (state.phase !== 'playing' && overSince === 0) overSince = performance.now()
       }
-      if (f.render) renderNow()
+      if (f.render) {
+        renderNow()
+        drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+      }
     } catch {
       // 吞掉单帧推进/渲染异常,下一帧重试,避免整局黑屏。
     }

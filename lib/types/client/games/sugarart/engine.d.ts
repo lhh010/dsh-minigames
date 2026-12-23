@@ -53,6 +53,8 @@ export interface SugarState {
     phase: Phase;
     over: boolean;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     /** 最近一次浇出的糖丝粗细(0 细 .. 1 粗,渲染用)。 */
     thick: number;
     /** 是否刚断丝(闪红)。 */
@@ -62,6 +64,13 @@ export interface SugarState {
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: SugarState, rng: () => number): SugarState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: SugarState): Phase;
 /** 第 level 关(0 基)轨迹容差(偏离多少算出界)。 */

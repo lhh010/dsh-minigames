@@ -28,7 +28,8 @@ import {
 } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
-import { createFrameLoop } from '../frame-scheduler.ts'
+ import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, createParticles } from '../theme.ts'
 
 /** 结算遮罩出现后的防误触延迟（毫秒）。 */
@@ -67,7 +68,8 @@ function createSquirrelGame(host: HTMLElement, options?: MiniGameMountOptions): 
   if (fit === null) throw new Error('dsh-minigames: squirrel needs a 2d canvas context')
   const ctx = fit.ctx
 
-  let state: SquirrelState = createState(mulberry32(nextSeed()))
+   let state: SquirrelState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let overSince = 0
@@ -190,8 +192,10 @@ function createSquirrelGame(host: HTMLElement, options?: MiniGameMountOptions): 
       view.helpOpen = helpOpen
       view.dtMs = frame.wallMs
       view.clockMs += frame.wallMs
-      if (!paused && !helpOpen && !state.over) {
-        step(state, frame.dt, { move: currentDir(), act: actEdge })
+       if (!paused && !helpOpen && !state.over) {
+          if (tickInterlude(interlude, state.level, frame.dt)) {
+            // 过关展示中:跳过模拟。
+          } else step(state, frame.dt, { move: currentDir(), act: actEdge })
         actEdge = false
         // 埋成功：脚下冒一撮土。
         if (state.buried > lastBuried) {
@@ -212,7 +216,8 @@ function createSquirrelGame(host: HTMLElement, options?: MiniGameMountOptions): 
         }
         reportScore()
       }
-      if (frame.render) renderSquirrel(ctx, state, view)
+     if (frame.render) renderSquirrel(ctx, state, view)
+      if (frame.render) drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
     } catch {
       // 吞掉单帧推进/渲染异常，下一帧重试，避免整局黑屏。
     }

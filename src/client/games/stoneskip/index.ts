@@ -8,6 +8,7 @@ import { helpButtonHit, renderSkip, type StoneView } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 const RESTART_DELAY = 400
 
@@ -52,6 +53,7 @@ function createSkipGame(host: HTMLElement, options?: MiniGameMountOptions): Mini
   const reset = (): void => {
     state = createState(mulberry32(nextSeed()))
     overSince = 0
+    resetInterlude(interlude, state.level)
     view.trail = []
    view.splashes = []
     view.camX = 0
@@ -156,11 +158,15 @@ function createSkipGame(host: HTMLElement, options?: MiniGameMountOptions): Mini
     }
   }
 
+  const interlude = createInterlude()
+
   const loop = createFrameLoop((f) => {
     try {
       view.clockMs += f.dt * 1000
       const frozen = view.paused || view.helpOpen || state.phase !== 'playing'
       if (!frozen) {
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing)
         step(state, f.dt)
         reportScore()
         if (state.phase !== 'playing' && overSince === 0) overSince = performance.now()
@@ -181,7 +187,10 @@ function createSkipGame(host: HTMLElement, options?: MiniGameMountOptions): Mini
         for (const sp of view.splashes) sp.t -= f.dt
         view.splashes = view.splashes.filter((sp) => sp.t > 0)
       }
-      if (f.render) renderNow()
+      if (f.render) {
+        renderNow()
+        drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+      }
     } catch {
       // 吞掉单帧推进/渲染异常,下一帧重试,避免整局黑屏。
     }

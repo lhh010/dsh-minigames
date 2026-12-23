@@ -48,7 +48,8 @@ import {
 } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
-import { createFrameLoop } from '../frame-scheduler.ts'
+ import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, createParticles } from '../theme.ts'
 
 /** 结算界面防误触重开延迟（毫秒）。 */
@@ -76,7 +77,8 @@ function readPhase(s: SawmillState): SawmillState['phase'] {
 
   let runIndex = 0
   let runRng = mulberry32(BASE_SEED)
-  let state: SawmillState = createState(0, runRng)
+ let state: SawmillState = createState(0, runRng)
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let endSince = 0
@@ -384,10 +386,12 @@ function readPhase(s: SawmillState): SawmillState['phase'] {
   const loop = createFrameLoop((frame) => {
     // 整段帧回调以 try-catch 包裹：单帧异常不破坏后续 rAF 链，杜绝黑屏。
     try {
-      const hadTransient = state.cutFlash > 0 || state.noticeTimer > 0
-      if (!paused && !helpOpen) step(state, frame.dt)
+       const hadTransient = state.cutFlash > 0 || state.noticeTimer > 0
+        const showing = tickInterlude(interlude, state.level, frame.dt)
+        if (!showing && !paused && !helpOpen) step(state, frame.dt)
       const needRedraw = frame.render || particles.size() > 0 || hadTransient || state.cutFlash > 0 || state.noticeTimer > 0
-      if (needRedraw) renderFrame(frame.wallMs)
+       if (needRedraw) renderFrame(frame.wallMs)
+        if (frame.render) drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
     } catch {
       // 吞掉单帧绘制或状态步进异常，保持循环存活供下一帧恢复。
     }

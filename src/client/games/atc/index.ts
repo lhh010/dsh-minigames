@@ -16,6 +16,7 @@ import { HELP_RECT, renderAtc } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 结束画面等待多久才接受重开（防误触）。 */
 const RESTART_DELAY = 400
@@ -35,6 +36,8 @@ function createAtcGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
   const nextSeed = (): number => Math.floor(Math.random() * 0x7fffffff) + 1
   let state: AtcState = createState(mulberry32(nextSeed()))
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
 
   const reportScore = (): void => {
@@ -116,13 +119,17 @@ function createAtcGame(host: HTMLElement, options?: MiniGameMountOptions): MiniG
   const loop = createFrameLoop((f) => {
     // 帧回调整体 try-catch：渲染/模拟异常杀死 rAF 链是历史事故，只吞本帧不中断。
     try {
-      step(state, f.dt)
+      const showing = tickInterlude(interlude, state.level, f.dt)
+      if (!showing) step(state, f.dt)
       if (state.over && overSince === 0) {
         overSince = performance.now()
         reportScore()
       }
       reportScore()
-      if (f.render) renderAtc(ctx, state, VIEW_W, VIEW_H, performance.now())
+      if (f.render) {
+    renderAtc(ctx, state, VIEW_W, VIEW_H, performance.now())
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+  }
     } catch {
       // 吞掉单帧渲染/模拟异常，下一帧照常调度（黑屏防线）。
     }

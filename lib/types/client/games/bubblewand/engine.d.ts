@@ -77,6 +77,8 @@ export interface BubbleState {
     limit: number;
     target: number;
     score: number;
+    /** 进入本关时的总分(重试本关时回滚到此值)。 */
+    levelStartScore: number;
     level: number;
     phase: Phase;
     over: boolean;
@@ -92,6 +94,13 @@ export interface BubbleState {
     banner: string;
     bannerTimer: number;
 }
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export declare function restartLevel(s: BubbleState, rng: () => number): BubbleState;
 export declare function mulberry32(seed: number): () => number;
 export declare function readPhase(s: BubbleState): Phase;
 /** 第 level 关(0 基)时限秒数。 */
@@ -107,6 +116,13 @@ export declare function buildLayout(level: number, rng: () => number): {
     rings: Ring[];
     thorns: Thorn[];
 };
+/**
+ * 荆棘周围需要留空的走廊半宽:泡泡最大半径 + 荆棘半高 + 余量。
+ * 布局生成与 bot 选圈共用此函数,保证「布局认为可走」= 「实际能飞过」。
+ * @param thornH - 荆棘半高。
+ * @returns 走廊半宽(逻辑单位)。
+ */
+export declare function corridorHalf(thornH: number): number;
 export declare function createState(rng: () => number, level?: number): BubbleState;
 /** 按下:开始吹。 */
 export declare function startBlow(s: BubbleState): 'ok' | 'none';

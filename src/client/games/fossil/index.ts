@@ -35,6 +35,7 @@ import {
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, accent, createParticles } from '../theme.ts'
 
 /** 结算/失败遮罩出现后的防误触延迟（毫秒）。 */
@@ -63,6 +64,7 @@ function createFossilGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
   const ctx = fit.ctx
 
   let state: FossilState = createState(mulberry32(nextSeed()), 1)
+  const interlude = createInterlude()
   let levelEntryScore = 0
   let paused = false
   let helpOpen = false
@@ -287,8 +289,9 @@ function createFossilGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
       view.clockMs += frame.wallMs
       if (dustCooldown > 0) dustCooldown = Math.max(0, dustCooldown - frame.wallMs)
       if (!paused && !helpOpen && state.phase === 'playing') {
-        const activeCell = state.brush.cell
-        const res = step(state, frame.dt)
+       const activeCell = state.brush.cell
+       const showing = tickInterlude(interlude, state.level, frame.dt)
+        const res: BrushResult | null = showing ? null : step(state, frame.dt)
         if (res !== null && activeCell !== null) {
           handleBrushFeedback(activeCell, res)
         } else if (state.over && settleSince === 0) {
@@ -297,6 +300,7 @@ function createFossilGame(host: HTMLElement, options?: MiniGameMountOptions): Mi
         }
       }
       if (frame.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         renderFossil(ctx, state, view)
       }
     } catch {

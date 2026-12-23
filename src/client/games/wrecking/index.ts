@@ -17,6 +17,7 @@ import { HELP_RECT, renderWrecking, type AimPreview } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, createParticles } from '../theme.ts'
 
 /** 结束画面防误触等待毫秒数。 */
@@ -49,6 +50,8 @@ function createWreckingGame(host: HTMLElement, options?: MiniGameMountOptions): 
   let run = 0
   let state: WreckingState = createState(mulberry32(makeSeed(run)))
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const particles = createParticles()
 
@@ -280,7 +283,8 @@ function createWreckingGame(host: HTMLElement, options?: MiniGameMountOptions): 
         aim.power = Math.min(1, Math.max(0.15, (aim.aimDeg - MIN_AIM) / (MAX_AIM - MIN_AIM)))
       }
       if (!state.helpOpen) {
-        step(state, f.dt)
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing) step(state, f.dt)
         emitParticles()
       }
       if (state.over && overSince === 0) {
@@ -288,7 +292,10 @@ function createWreckingGame(host: HTMLElement, options?: MiniGameMountOptions): 
         reportScore()
       }
       reportScore()
-      if (f.render) renderWrecking(ctx, state, aim, performance.now(), particles, f.dt * 1000)
+      if (f.render) {
+    renderWrecking(ctx, state, aim, performance.now(), particles, f.dt * 1000)
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
+  }
     } catch {
       // 吞掉单帧模拟或绘制异常，下一帧继续调度。
     }

@@ -28,6 +28,7 @@ import { helpButtonHit, renderGoldfish, type GoldfishView } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 import { THEME, accent, createParticles } from '../theme.ts'
 
 /** 结算遮罩出现后的防误触延迟(毫秒)。 */
@@ -60,6 +61,7 @@ function createGoldfishGame(host: HTMLElement, options?: MiniGameMountOptions): 
   const ctx = fit.ctx
 
   let state: GoldfishState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let settleSince = 0
@@ -231,10 +233,12 @@ function createGoldfishGame(host: HTMLElement, options?: MiniGameMountOptions): 
       }
       if (!paused && !helpOpen && readPhase(state) === 'playing') {
         moveScoop(state, targetX, targetY, frame.dt)
-        step(state, frame.dt)
+        const showing = tickInterlude(interlude, state.level, frame.dt)
+        if (!showing) step(state, frame.dt)
         handleEvents(drainEvents(state))
       }
       if (frame.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         renderGoldfish(ctx, state, view)
       }
     } catch {

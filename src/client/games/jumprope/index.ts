@@ -9,6 +9,7 @@ import { helpButtonHit, renderJumpRope } from './render.ts'
 import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 结束画面等待多久才接受重开（防误触）。 */
 const RESTART_DELAY = 400
@@ -24,7 +25,9 @@ function createJumpRopeGame(host: HTMLElement, options?: MiniGameMountOptions): 
   // 开局种子来自一次 Math.random（仅此一处，重开换新局）；局内全部随机走注入的 mulberry32。
   const nextSeed = (): number => Math.floor(Math.random() * 0x7fffffff) + 1
   let state: JumpRopeState = createState(mulberry32(nextSeed()))
+  const interlude = createInterlude()
   let overSince = 0
+    resetInterlude(interlude, state.level)
   let jumpEdge = false
   let lastScore = -1
 
@@ -90,7 +93,8 @@ function createJumpRopeGame(host: HTMLElement, options?: MiniGameMountOptions): 
   const loop = createFrameLoop((f) => {
     // 帧回调整体 try-catch：单帧模拟/渲染异常只吞本帧，不中断 rAF 链（黑屏防线）。
     try {
-      const events: JumpRopeEvent[] = step(state, f.dt, jumpEdge)
+     const showing = tickInterlude(interlude, state.level, f.dt)
+      const events: JumpRopeEvent[] = showing ? [] : step(state, f.dt, jumpEdge)
       jumpEdge = false
       for (const e of events) {
         if (e.kind === 'levelup' || e.kind === 'win' || e.kind === 'over') loop.markDirty()

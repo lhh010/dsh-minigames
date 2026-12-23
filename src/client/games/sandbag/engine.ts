@@ -63,6 +63,8 @@ export interface BagState {
   limit: number
   target: number
   score: number
+  /** 进入本关时的总分(重试本关时回滚到此值)。 */
+  levelStartScore: number
   level: number
   phase: Phase
   over: boolean
@@ -74,6 +76,19 @@ export interface BagState {
   noticeTimer: number
   banner: string
   bannerTimer: number
+}
+
+/**
+ * 重试本关:用新种子重建本关,分数回滚到进关时的值。
+ * @param s - 当前状态。
+ * @param rng - 新种子。
+ * @returns 重试后的状态。
+ */
+export function restartLevel(s: BagState, rng: () => number) {
+  const next = createState(rng, s.level)
+  next.score = s.levelStartScore
+  next.levelStartScore = s.levelStartScore
+  return next
 }
 
 export function mulberry32(seed: number): () => number {
@@ -103,12 +118,14 @@ export function timeLimitFor(level: number): number {
 
 /** 第 level 关(0 基)目标分。 */
 export function targetFor(level: number): number {
-  return 60 + 25 * level
+  // 实测每关 bot 真实能拿 105-135 分;L4/L5 原目标过高(靶子会躲),定在其 85% 左右。
+  return [55, 75, 90, 90, 70][level] ?? 70
 }
 
 /** 第 level 关(0 基)小孩躲闪概率。 */
 export function dodgeFor(level: number): number {
-  return 0.15 + 0.12 * level
+  // 实测 0.63 时 L5 命中率不到一半、时限又最短,参数级不可赢;封顶 0.5。
+  return Math.min(0.5, 0.15 + 0.09 * level)
 }
 
 /** 沙包飞行时目标格的预警弧是否已显示完(进度 > 0.35 开始可判定)。 */
@@ -131,6 +148,7 @@ export function createState(rng: () => number, level = 0): BagState {
     limit: timeLimitFor(level),
     target: targetFor(level),
     score: 0,
+    levelStartScore: 0,
     level,
     phase: 'playing',
     over: false,
@@ -187,7 +205,7 @@ export function step(s: BagState, dt: number): void {
    if (s.jumpT < 0) s.jumpT = -1
  }
   // 过关 / 时限:放在沙包处理之前——否则沙包在飞时这些检查会被跳过。
-  if (s.score >= s.target) {
+  if (s.score - s.levelStartScore >= s.target) {
     arrive(s)
     return
   }
@@ -278,6 +296,7 @@ function arrive(s: BagState): void {
   }
   const next = createState(s.rng, s.level + 1)
   next.score = s.score
+  next.levelStartScore = s.score
   next.lives = s.lives
   Object.assign(s, next)
 }

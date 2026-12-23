@@ -14,6 +14,7 @@ import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { THEME, createParticles } from '../theme.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 终局后接受重开操作的冷却毫秒数,防止误触跳过结算。 */
 const RESTART_DELAY = 500
@@ -45,9 +46,11 @@ function createBarbershopGame(host: HTMLElement, options?: MiniGameMountOptions)
 
   const seed = (Date.now() & 0xffffffff) >>> 0
   let state: BarbershopState = createState(mulberry32(seed))
+  const interlude = createInterlude()
   let paused = false
   let helpOpen = false
   let overSince = 0
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   let lastBurstAt = 0
   const particles = createParticles()
@@ -221,13 +224,15 @@ function createBarbershopGame(host: HTMLElement, options?: MiniGameMountOptions)
     try {
       const dt = Math.min(MAX_STEP_S, frame.dt)
       if (!paused && !helpOpen) {
-        step(state, dt)
+        const showing = tickInterlude(interlude, state.level, dt)
+        if (!showing) step(state, dt)
       }
       if (state.phase === 'over' || state.phase === 'won') {
         if (overSince === 0) overSince = performance.now()
       }
       reportScore()
       if (frame.render) {
+    drawInterlude(ctx, interlude, VIEW_W, VIEW_H)
         const dtMs = !paused && !helpOpen ? frame.wallMs : 0
         drawNow(dtMs)
       }

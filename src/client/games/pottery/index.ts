@@ -13,6 +13,7 @@ import { fitCanvas } from '../canvas-fit.ts'
 import { focusGameHost, gameHasFocus } from '../focus.ts'
 import { THEME, createParticles } from '../theme.ts'
 import { createFrameLoop } from '../frame-scheduler.ts'
+import { createInterlude, drawInterlude, resetInterlude, tickInterlude } from '../level-interlude.ts'
 
 /** 游戏结束/通关后接受重开的延迟，防误触。 */
 const RESTART_DELAY = 400
@@ -32,6 +33,8 @@ function createPotteryGame(host: HTMLElement, options?: MiniGameMountOptions): M
   let helpOpen = false
   let timeMs = 0
   let overSince = 0
+  const interlude = createInterlude()
+    resetInterlude(interlude, state.level)
   let lastScore = -1
   const particles = createParticles()
 
@@ -146,7 +149,8 @@ function createPotteryGame(host: HTMLElement, options?: MiniGameMountOptions): M
   const loop = createFrameLoop(f => {
     try {
       if (running && !state.over && !state.win && !helpOpen) {
-        step(state, f.dt, press, pendingBand)
+        const showing = tickInterlude(interlude, state.level, f.dt)
+        if (!showing) step(state, f.dt, press, pendingBand)
         pendingBand = 0
         timeMs += f.dt * 1000
       } else {
